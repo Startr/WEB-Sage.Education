@@ -98,6 +98,18 @@ Plan: [`~/.claude/plans/are-you-able-to-twinkly-pike.md`](~/.claude/plans/are-yo
 
 ## TODO
 
+### Healthy AI Policy Module — Vault Sync Lane
+
+Module live 2026-09-16 at [/modules/healthy-ai-policy/](src/modules/healthy-ai-policy/) (commits `c3d91a2`, `09d527a`), imported by hand once from the OPS-Sage vault.
+
+- [ ] **Books lane in `publish-sync.py`**: sync the module from the vault instead of by hand #ops
+  - [ ] Add a second vault root — OPS-Sage is **not** cloned on the sync host (`replicant@192.168.1.58`, HardPi4, vault at `/home/replicant/vault`); only `OPS-dark-search` is. Host key authenticates to GitHub as `opencoca`
+  - [ ] Bidirectional like articles, plus frontmatter injection: derive `title`/`description`/`order` when absent and write the YAML **back to the vault** so both checksums converge
+  - [ ] Keep `_research_log.md` out of the sync set; `_summary.md` feeds `index.md`
+  - [ ] Before editing either copy, confirm host `publish-sync.py` md5 `b9a9a0e2…` still matches `~/Documents/NotClawdBotVault/scripts/publish-sync.py` (matched 2026-09-16)
+- [ ] **Decide the module's visibility** once Izzy signs off: currently `robots: noindex` + `sitemapExclude`, absent from `books.yaml`, English only
+  - [ ] Author owns chapter titles and descriptions — the current ones are placeholders written during the import
+
 ### Live Classes
 
 - [ ] **ICS Delivery With Location**: Provide downloadable calendar invites for live classes with location included

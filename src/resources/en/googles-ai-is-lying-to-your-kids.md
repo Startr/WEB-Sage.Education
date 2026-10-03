@@ -88,10 +88,8 @@ Federal law has not caught up. FERPA, which protects student educational records
 
 ## The Exit Ramp
 
-Here is the honest version: there is no single fix, but there are real steps, and they start with understanding what you are actually dealing with.
-
-**As a parent, you can act this week.** 
-Open your child's Google Search settings and look for "AI Overviews and more." ***Switch it off***. Do this on every device your child uses. Check it monthly, because updates tend to reset preferences.
+Here is our vision: there is no single fix, but there are real steps, and they start with understanding what you are actually dealing with.
+Now  **As a parent, you can act this week.** Open your child's Google Search settings and look for "AI Overviews and more." ***Switch it off***. Do this on every device your child uses. Check it monthly, because updates tend to reset preferences.
 
 Better yet, ***change the default search engine*** on your child's devices. DuckDuckGo does not track searches and does not generate AI summaries above results. Startpage gives you Google's results without Google's AI Overviews or tracking – it acts as a privacy shield between your child and Google's servers. Both are free. Both take less than two minutes to set as the default in any browser.
 

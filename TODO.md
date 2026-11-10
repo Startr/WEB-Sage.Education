@@ -98,6 +98,15 @@ Plan: [`~/.claude/plans/are-you-able-to-twinkly-pike.md`](~/.claude/plans/are-yo
 
 ## TODO
 
+### Time Lord
+
+- [ ] **Time Lord presentation as a resource**: publish it at `/resources/time-lord/`; the Agent Kit deck (2026-11-04) already links there #communication
+  - [ ] Pin the topic, audience and source material with Alexander
+  - [ ] Draft the page in `src/resources/en/` as `YYYY-MM-DD-time-lord.md`, so the permalink lands on `/resources/time-lord/`
+  - [ ] Reuse the Deco Time Lord poster made for the Agent Kit deck
+  - [ ] Check that `https://sage.education/resources/time-lord/` serves the page, not the home-page fallback
+  - [ ] Docs: link it from the resources index
+
 ### Healthy AI Policy Module — Vault Sync Lane
 
 Module live 2026-09-16 at [/modules/healthy-ai-policy/](src/modules/healthy-ai-policy/) (commits `c3d91a2`, `09d527a`), imported by hand once from the OPS-Sage vault.

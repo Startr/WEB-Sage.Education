@@ -342,6 +342,7 @@ module.exports = async function(eleventyConfig) {
   const passthroughCopies = {
     "./Sign-up-Now_files/": "/Sign-up-Now_files/",
     "/admin/": "/admin/",
+    "variance/": "/variance/",
     "/assets/": "/assets/",
     "/images/": "/images/",
     "/js/": "/js/",
@@ -370,6 +371,8 @@ module.exports = async function(eleventyConfig) {
   });
 
   eleventyConfig.ignores.add("admin/");
+  // A finished single-file app (Plante variance components): copy it, never render it
+  eleventyConfig.ignores.add("variance/");
 
   eleventyConfig.addPlugin(sectionizePlugin);
   eleventyConfig.addPlugin(highlightPlugin);

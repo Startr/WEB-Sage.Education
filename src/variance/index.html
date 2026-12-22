@@ -1,0 +1,2107 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Find out whether your measurements differ between groups or inside them. A free tool built on the work of Dr. André Plante.">
+    <title>Where do the differences come from?</title>
+    <style>
+      /* Mobile first: base rules suit a phone; the two min-width blocks at the end widen them. */
+      :root {
+        color-scheme: light dark;
+        --text: #1d1d1f; --soft: #5c5c61; --bg: #ffffff; --surface: #f5f5f7; --raised: #ffffff;
+        --blue: #0060c9; --on-blue: #ffffff; --line: #d2d2d7; --good: #006b08; --bad: #c00000;
+        --warn-bg: #fff4ce; --warn-text: #4a3500;
+        --font: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Inter, sans-serif;
+        --mono: ui-monospace, Menlo, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --text: #f2f2f4; --soft: #b4b4bb; --bg: #161618; --surface: #222225; --raised: #2d2d31;
+          --blue: #7ab8ff; --on-blue: #0b1c30; --line: #48484e; --good: #6fd67a; --bad: #ff8f8a;
+          --warn-bg: #43350c; --warn-text: #ffe7a3;
+        }
+      }
+      *, *::before, *::after { box-sizing: border-box; min-width: 0; }
+      [hidden] { display: none !important; }
+      html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+      body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 var(--font); overflow-wrap: anywhere; }
+      main { max-width: 860px; margin: 0 auto; padding: 16px 14px 48px; }
+      h1, h2, h3 { line-height: 1.15; font-weight: 600; margin: 0 0 8px; }
+      h1 { font-size: 27px; }
+      h2 { font-size: 23px; }
+      h3 { font-size: 18px; margin-top: 24px; }
+      h2:focus { outline: none; }
+      p { margin: 0 0 12px; }
+      button, input, textarea { font: inherit; color: inherit; }
+      button { cursor: pointer; touch-action: manipulation; }
+      button:disabled { opacity: .5; cursor: default; }
+      :is(button, a, input, textarea, summary):focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+      a { color: var(--blue); }
+      svg { display: block; width: 100%; height: auto; }
+
+      .eyebrow { font-size: 12px; color: var(--soft); margin: 0 0 10px; }
+      .eyebrow strong { display: block; color: var(--text); font-size: 14px; }
+      .dedication { border-top: 1px solid var(--line); margin-top: 22px; padding-top: 18px; font-style: italic; max-width: 34em; }
+      .soft { color: var(--soft); }
+      .small { font-size: 14px; }
+      .panel { scroll-margin-top: 12px; background: var(--surface); border-radius: 20px; padding: 18px 16px; margin: 0 0 14px; }
+      .row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+      .primary, .plain, .chip { min-height: 48px; border-radius: 24px; padding: 10px 20px; }
+      .primary { background: var(--blue); color: var(--on-blue); border: 0; font-weight: 600; width: 100%; }
+      .plain { background: none; border: 0; color: var(--blue); padding: 10px 4px; text-align: left; }
+      .chip { background: var(--raised); border: 1px solid var(--line); padding: 8px 16px; min-height: 44px; }
+      .chip[aria-pressed="true"] { border: 2px solid var(--blue); font-weight: 600; }
+      .check { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; min-height: 44px; cursor: pointer; }
+      .check input { width: 24px; height: 24px; flex: none; margin: 0; accent-color: var(--blue); }
+
+      .cards { display: grid; gap: 10px; margin: 12px 0; }
+      .choice { display: grid; grid-template-columns: 84px 1fr; gap: 14px; align-items: center; text-align: left;
+        background: var(--raised); border: 2px solid var(--line); border-radius: 18px; padding: 14px; }
+      .choice[aria-pressed="true"] { border-color: var(--blue); }
+      .words > * { display: block; color: var(--soft); font-size: 15px; line-height: 1.4; }
+      .words strong { color: var(--text); font-size: 17px; line-height: 1.25; margin-bottom: 6px; }
+      .words .ask { color: var(--text); margin-bottom: 4px; }
+      .words em { font-style: normal; font-size: 13px; margin-top: 8px; }
+      .art { fill: var(--soft); } .art .a { fill: var(--blue); } .art .line { stroke: var(--line); stroke-width: 2; fill: none; }
+
+      .fields { display: grid; gap: 12px; margin: 12px 0; }
+      .pair { grid-template-columns: 1fr 1fr; }
+      .fields label { display: block; font-size: 14px; color: var(--soft); margin-bottom: 4px; }
+      .input { width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); padding: 10px 12px; }
+      textarea.input { font-family: var(--mono); min-height: 120px; resize: vertical; }
+      .sample { font: 14px/1.5 var(--mono); white-space: pre-wrap; background: var(--raised); border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; }
+      .error { color: var(--bad); font-weight: 600; }
+      .error:empty, .status:empty { display: none; }
+      .note { background: var(--warn-bg); color: var(--warn-text); border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; }
+      .checks { list-style: none; padding: 0; margin: 0 0 12px; }
+      .checks li { margin: 6px 0; }
+      .good { color: var(--good); font-weight: 700; } .bad, .neg { color: var(--bad); font-weight: 700; }
+
+      .dots circle { fill: var(--blue); fill-opacity: .65; } .dots text, .hist text { fill: var(--soft); font-size: 11px; }
+      .dots .mean { stroke: var(--text); stroke-width: 2.5; } .dots .axis { stroke: var(--line); }
+      .dots .overall { stroke: var(--bad); stroke-width: 1.5; stroke-dasharray: 4 3; } .dots text.strong { fill: var(--text); font-weight: 600; }
+      #introPicture { max-width: 440px; margin: 0 0 12px; }
+      .hist rect { fill: var(--blue); opacity: .8; } .hist .mark { stroke: var(--text); stroke-width: 2; } .hist .axis { stroke: var(--line); }
+
+      .track { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 14px 0 6px; }
+      .fill { height: 100%; width: 0; background: var(--blue); }
+
+      .headline { font-size: 25px; }
+      .bar { display: flex; gap: 2px; height: 44px; border-radius: 12px; overflow: hidden; margin: 14px 0 8px; }
+      .seg { display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; overflow: hidden; white-space: nowrap; }
+      .s0 { background: #0060c9; color: #fff; } .s1 { background: #f0b429; color: #2b1d00; } .s2 { background: #5b3e96; color: #fff; } .s3 { background: #2f6b3a; color: #fff; }
+      .legend { list-style: none; padding: 0; margin: 0 0 14px; }
+      .legend li { display: grid; grid-template-columns: 14px 1fr auto; gap: 8px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--line); }
+      .key { width: 12px; height: 12px; border-radius: 3px; }
+      .next { border-left: 4px solid var(--blue); padding: 2px 0 2px 14px; margin: 16px 0; }
+
+      details { border-top: 1px solid var(--line); }
+      summary { min-height: 48px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+      summary::-webkit-details-marker { display: none; }
+      summary::after { content: "+"; margin-left: auto; font-size: 22px; font-weight: 400; color: var(--blue); }
+      details[open] > summary::after { content: "\2212"; }
+      details > div { padding: 0 0 14px; }
+      li { margin: 6px 0; }
+      .term { background: none; border: 0; border-bottom: 2px dotted var(--blue); padding: 0; }
+      [popover] { max-width: min(340px, 90vw); border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: var(--raised); color: var(--text); }
+
+      /* Tables read as stacked cards on a phone */
+      table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+      thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+      tr { display: block; background: var(--raised); border-radius: 12px; padding: 6px 12px; margin: 0 0 8px; }
+      td { display: flex; justify-content: space-between; gap: 14px; padding: 5px 0; text-align: right; }
+      td::before { content: attr(data-label); color: var(--soft); text-align: left; }
+      td:first-child { display: block; text-align: left; font-weight: 600; } td:first-child::before { content: none; }
+      .pics { display: grid; gap: 12px; margin-top: 14px; }
+      .pic { background: var(--raised); border-radius: 16px; padding: 14px; }
+
+      body.technical .simple-only, body:not(.technical) .tech-only { display: none !important; }
+
+      @media (min-width: 640px) {
+        main { padding: 28px 20px 64px; }
+        .eyebrow { font-size: 14px; }
+        h1 { font-size: 38px; } h2 { font-size: 28px; } .headline { font-size: 32px; }
+        .panel { padding: 26px; }
+        .primary { width: auto; min-width: 200px; }
+        .cards, .pics { grid-template-columns: 1fr 1fr; }
+        .choice { grid-template-columns: 1fr; align-content: start; }
+        .choice svg { max-width: 130px; }
+        .fields { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); align-items: end; }
+        .fields .wide { grid-column: 1 / -1; }
+      }
+      @media (min-width: 760px) {
+        thead { position: static; clip-path: none; width: auto; height: auto; }
+        table { display: table; } thead { display: table-header-group; } tr { display: table-row; }
+        th, td { display: table-cell; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+        th { text-align: left; color: var(--soft); font-size: 13px; }
+        td { text-align: left; } td:first-child { display: table-cell; font-weight: 400; } td::before { content: none; }
+        th.num, td.num { text-align: right; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow"><strong>In honour of Dr. André Plante</strong>Based on <a href="https://doi.org/10.1002/cjs.70051" target="_blank" rel="noopener">Plante &amp; Plante (2026), <cite>Canadian Journal of Statistics</cite></a></p>
+      <header id="hero">
+        <h1>How much does each thing mess up your measurements?</h1>
+        <div class="simple-only">
+          <p>Say you weigh cookies from three batches. The average is 12 grams, yet no cookie weighs exactly 12. Why do they miss?</p>
+          <div id="introPicture"></div>
+          <p>There are two reasons. Part of the difference is <b>between batches</b>: a whole batch came out light or heavy. Part is <b>inside each batch</b>: cookies from the same tray still differ.</p>
+          <p>This page takes your numbers and shows how much comes from each, so you know where to look first. If you need more numbers to be sure, it tells you.</p>
+        </div>
+        <p class="tech-only">Non-negative Gaussian estimation of variance components: one-way, balanced or unbalanced, and balanced two-way crossed random effects models.</p>
+        <label class="check"><input type="checkbox" id="simpleMode" data-save checked> <span>Use simple words <span class="soft small">Turn off for the technical view</span></span></label>
+      </header>
+
+      <section class="panel" id="step1" data-n="1">
+        <p class="soft small simple-only">Step 1 of 3</p>
+        <h2 tabindex="-1">What did you measure?</h2>
+        <div class="cards">
+          <button type="button" class="choice" id="modeOnewayBtn">
+            <svg viewBox="0 0 120 70" class="art" aria-hidden="true"><rect class="line" x="3" y="6" width="34" height="58" rx="8"/><rect class="line" x="43" y="6" width="34" height="58" rx="8"/><rect class="line" x="83" y="6" width="34" height="58" rx="8"/><g class="a"><circle cx="20" cy="19" r="6"/><circle cx="20" cy="35" r="6"/><circle cx="20" cy="51" r="6"/></g><circle cx="60" cy="19" r="6"/><circle cx="60" cy="35" r="6"/><circle cx="60" cy="51" r="6"/><g class="a"><circle cx="100" cy="19" r="6"/><circle cx="100" cy="35" r="6"/><circle cx="100" cy="51" r="6"/></g></svg>
+            <span class="words"><strong>Things in groups</strong><span class="ask">Do the groups really differ?</span><span>Example: cookies from three batches</span><em class="tech-only">One-way random effects, equal or unequal sizes</em></span>
+          </button>
+          <button type="button" class="choice" id="modeTwowayBtn">
+            <svg viewBox="0 0 120 70" class="art" aria-hidden="true"><circle class="a" cx="60" cy="35" r="12"/><circle cx="16" cy="22" r="8"/><path d="M4 50a12 12 0 0 1 24 0z"/><circle cx="104" cy="22" r="8"/><path d="M92 50a12 12 0 0 1 24 0z"/><path class="line" d="M30 35h14M76 35h14"/></svg>
+            <span class="words"><strong>Same things, different people</strong><span class="ask">Does it matter who measures?</span><span>Example: two people weigh the same cookies</span><em class="tech-only">Two-way crossed random effects, balanced</em></span>
+          </button>
+        </div>
+        <div class="row simple-only">
+          <button type="button" class="primary" data-go="2">Next: add numbers</button>
+          <button type="button" class="plain" id="heroRunBtn">Just show me an example</button>
+        </div>
+      </section>
+
+      <section class="panel" id="step2" data-n="2">
+        <p class="soft small simple-only">Step 2 of 3</p>
+        <h2 tabindex="-1">Add your numbers</h2>
+        <div id="oneRawPanel">
+          <p>One line per group: its name, then its numbers. Groups can be different sizes. You can paste from a spreadsheet.</p>
+          <span class="small soft">How to write it</span>
+          <pre class="sample">Monday 10.1 9.8 10.4
+Tuesday 12.2 11.9 12.5
+Friday 10.8 10.5</pre>
+          <label for="oneRaw" class="small soft">Your numbers</label>
+          <textarea class="input" id="oneRaw" data-save spellcheck="false" autocapitalize="off"></textarea>
+          <p class="soft small tech-only">Also read: <code>group,value</code> lines, or a numeric table with one column per group. At least two groups need two or more values.</p>
+        </div>
+        <div id="oneSummaryPanel">
+          <p>Copy these from an analysis of variance table. All groups must be the same size.</p>
+          <div class="fields">
+            <div><label for="osB">Number of groups (B)</label><input class="input" id="osB" data-save type="number" inputmode="numeric" min="2" step="1" value="6"></div>
+            <div><label for="osW">Measurements in each group (W)</label><input class="input" id="osW" data-save type="number" inputmode="numeric" min="2" step="1" value="5"></div>
+            <div><label for="osMB">Mean square between groups</label><input class="input" id="osMB" data-save type="number" inputmode="decimal" step="any" value="11271.5"></div>
+            <div><label for="osMW">Mean square within groups</label><input class="input" id="osMW" data-save type="number" inputmode="decimal" step="any" value="2451.25"></div>
+            <div><label for="osMean">Overall average</label><input class="input" id="osMean" data-save type="number" inputmode="decimal" step="any" value="1527.5"></div>
+          </div>
+        </div>
+        <div id="twoNames" class="fields pair">
+          <div><label for="tsAName">What was measured?<span class="tech-only"> (factor A)</span></label><input class="input" id="tsAName" data-save type="text" value="Cookie" maxlength="40"></div>
+          <div><label for="tsBName">Measured by?<span class="tech-only"> (factor B)</span></label><input class="input" id="tsBName" data-save type="text" value="Person" maxlength="40"></div>
+        </div>
+        <div id="twoRawPanel">
+          <p>One line per measurement: the thing, the person, the number. Everyone measures everything at least twice, equally often.</p>
+          <span class="small soft">How to write it</span>
+          <pre class="sample">Cookie1 Ana 10.2
+Cookie1 Ana 10.6
+Cookie1 Ben 12.1</pre>
+          <label for="twoRaw" class="small soft">Your numbers</label>
+          <textarea class="input" id="twoRaw" data-save spellcheck="false" autocapitalize="off"></textarea>
+        </div>
+        <div id="twoSummaryPanel">
+          <p>Copy these from an analysis of variance table.</p>
+          <div class="fields">
+            <div><label for="tsA">Levels of the first factor (A)</label><input class="input" id="tsA" data-save type="number" inputmode="numeric" min="2" step="1" value="10"></div>
+            <div><label for="tsB">Levels of the second factor (B)</label><input class="input" id="tsB" data-save type="number" inputmode="numeric" min="2" step="1" value="3"></div>
+            <div><label for="tsW">Repeats of each combination (W)</label><input class="input" id="tsW" data-save type="number" inputmode="numeric" min="2" step="1" value="3"></div>
+            <div><label for="tsMA">Mean square A</label><input class="input" id="tsMA" data-save type="number" inputmode="decimal" step="any" value="437.328"></div>
+            <div><label for="tsMB">Mean square B</label><input class="input" id="tsMB" data-save type="number" inputmode="decimal" step="any" value="19.633"></div>
+            <div><label for="tsMAB">Mean square AB</label><input class="input" id="tsMAB" data-save type="number" inputmode="decimal" step="any" value="2.695"></div>
+            <div><label for="tsMW">Mean square within</label><input class="input" id="tsMW" data-save type="number" inputmode="decimal" step="any" value="0.51111"></div>
+            <div><label for="tsMean">Overall average</label><input class="input" id="tsMean" data-save type="number" inputmode="decimal" step="any" value="35.8"></div>
+          </div>
+        </div>
+        <input type="file" id="fileInput" accept=".csv,.txt,.tsv,.dat,text/plain,text/csv" hidden>
+        <div class="row">
+          <button type="button" class="plain" id="fileBtn">Open a file</button>
+          <button type="button" class="plain" id="clearBtn">Clear</button>
+          <button type="button" class="plain" id="kindBtn"></button>
+        </div>
+        <p class="small soft" id="presetLabel">No numbers yet? Use ours. The cookies are made up.</p>
+        <div class="row" id="presetRow" role="group" aria-labelledby="presetLabel"></div>
+        <p class="put-back" hidden><button type="button" class="plain">Put my numbers back</button></p>
+        <p class="error" id="dataError" role="alert"></p>
+        <div class="row simple-only" style="margin-top:14px">
+          <button type="button" class="primary" id="toStep3Btn">Next: check them</button>
+        </div>
+      </section>
+
+      <section class="panel" id="step3" data-n="3">
+        <p class="soft small simple-only">Step 3 of 3</p>
+        <h2 tabindex="-1">Is this right?</h2>
+        <p class="put-back" hidden>Your own numbers are safe. <button type="button" class="plain">Put my numbers back</button></p>
+        <div id="dataPreview" aria-live="polite"></div>
+        <details id="moreOptions">
+          <summary>More options</summary>
+          <div>
+        <div id="gaugeWrap">
+          <label class="check"><input type="checkbox" id="gaugeOn" data-save checked> <span>Tell me if the <b>measuring</b> is the problem <span class="soft small tech-only">Gauge R&amp;R: factor A = process, factor B = measurement system</span></span></label>
+          <details id="tolFields">
+            <summary>I have limits the numbers must stay inside</summary>
+            <div class="fields">
+              <div><label for="tolLSL">Lowest acceptable (LSL)</label><input class="input" id="tolLSL" data-save type="number" inputmode="decimal" step="any"></div>
+              <div><label for="tolUSL">Highest acceptable (USL)</label><input class="input" id="tolUSL" data-save type="number" inputmode="decimal" step="any"></div>
+              <div><label for="tolK">Spread multiplier (k), usually 6</label><input class="input" id="tolK" data-save type="number" inputmode="decimal" step="any" value="6"></div>
+            </div>
+          </details>
+        </div>
+            <p id="levelLabel" class="small soft">How wide should the ranges be?</p>
+            <div class="row" role="group" aria-labelledby="levelLabel">
+              <button type="button" class="chip" data-level="90">90%</button> <button type="button" class="chip" data-level="95">95% (usual)</button> <button type="button" class="chip" data-level="99">99%</button>
+            </div>
+            <p id="drawsLabel" class="small soft" style="margin-top:14px">How many simulated answers? More is steadier.</p>
+            <div class="row" role="group" aria-labelledby="drawsLabel">
+              <button type="button" class="chip" data-draws="10000">10,000</button> <button type="button" class="chip" data-draws="30000">30,000 (usual)</button> <button type="button" class="chip" data-draws="100000">100,000</button>
+            </div>
+            <div class="fields"><div><label for="seedInput">Repeat key: the same key gives the same answer</label><input class="input" id="seedInput" data-save type="number" inputmode="numeric" step="1" value="20261221"></div></div>
+          </div>
+        </details>
+        <div class="row" style="margin-top:14px">
+          <button type="button" class="primary" id="runBtn">Yes, show me the answer</button>
+          <button type="button" class="plain" id="cancelBtn" hidden>Stop</button>
+          <button type="button" class="plain" data-go="2">No, fix my numbers</button>
+        </div>
+        <div id="progressWrap" hidden><div class="track"><div class="fill" id="progressFill"></div></div><p class="small soft" id="progressText"></p></div>
+        <p class="error" id="formError" role="alert"></p>
+      </section>
+
+      <section class="panel" id="resultsSection" data-n="4">
+        <p class="note" id="staleNote" role="status" hidden>You changed something after this answer was worked out. Run it again to update it.</p>
+        <p class="soft small">Where do the differences come from?</p>
+        <div id="answer"><h2 tabindex="-1">Your answer</h2><p class="soft">It will appear here once you have checked your numbers.</p></div>
+        <div id="answerMore" hidden>
+        <div class="row">
+          <button type="button" class="primary" id="copyBtn">Copy the full report</button>
+          <button type="button" class="plain" data-go="2">Change my numbers</button>
+        </div>
+        <details id="detailsBox" style="margin-top:14px">
+          <summary>Show me the details</summary>
+          <div>
+            <p class="small soft" id="resultSubtitle"></p>
+            <h3>Every estimate, with its range</h3>
+            <p class="small soft">The estimate is the middle of all the <button type="button" class="term" popovertarget="t-sim">simulated answers</button>. The <button type="button" class="term" popovertarget="t-range">range</button> shows how precise it is for these data.</p>
+            <div id="dpeWrap"></div>
+            <div id="gaugeResultsWrap" hidden>
+              <h3>The measuring</h3>
+              <div id="gaugeDpeWrap"></div>
+              <p class="small soft" id="capNote">The capability ratio follows the paper’s Table 4. It uses the measuring variance, so it is 1 ÷ the precision-to-tolerance ratio. Other sources use the process variance.</p>
+            </div>
+            <h3>Pictures of the simulated answers</h3>
+            <div class="pics" id="histGrid"></div>
+            <h3>Compared with the classical method</h3>
+            <div id="problemBox"></div>
+            <div id="anovaWrap"></div>
+            <button type="button" class="plain" id="csvBtn">Download every simulated answer (CSV)</button>
+          </div>
+        </details>
+        </div>
+      </section>
+      <p class="status small" id="statusLine" role="status"></p>
+
+      <section id="help">
+        <details>
+          <summary>What do these words mean?</summary>
+          <ul>
+            <li><b>Group:</b> things that belong together, such as one batch, day or clinic.</li>
+            <li><b>Repeat:</b> another measurement in the same group.</li>
+            <li><b>Combined:</b> when some people measure some things differently, beyond the general habits of each.</li>
+            <li><b>Typical spread:</b> how far numbers usually sit from their average, in your own units. Statisticians call it the standard deviation.</li>
+            <li><b>Variance (σ²):</b> the typical spread, squared. Variances add up, so shares are worked out from them.</li>
+            <li><b>Range:</b> the middle 95% of the simulated answers. The paper calls it a margin of error. It shows precision for these data. It does not promise to contain the true value.</li>
+            <li><b>Mean square:</b> a figure from an analysis of variance table. You only need it if you have no raw numbers.</li>
+          </ul>
+        </details>
+        <details>
+          <summary>Before you share an answer</summary>
+          <ul>
+            <li>Is every number in the right group?</li>
+            <li>Are the numbers roughly bell-shaped inside each group? One typing mistake can change the answer.</li>
+            <li>Were the groups a fair sample of the groups you care about?</li>
+            <li>“Comes from the groups” does not say <i>why</i> they differ. That takes an experiment.</li>
+            <li>What to do next is your decision. The ranges do not make it for you.</li>
+          </ul>
+        </details>
+        <details>
+          <summary>How it works</summary>
+          <div>
+            <p class="simple-only">The older method can give impossible answers, such as a spread below zero. This one tries thousands of answers that fit your numbers, and keeps only possible ones. The middle one is the estimate. Where most of them fall is the range.</p>
+            <div class="tech-only">
+              <p><b>Balanced one-way (Proposition 2).</b> σ²<sub>W</sub> = S<sub>W</sub>/χ². Then σ²<sub>B</sub> comes from its conditional pivot, with the χ² quantile taken at u·G(S<sub>B</sub>/σ²<sub>W</sub>), so it cannot be negative (equation 6).</p>
+              <p><b>Unequal groups (Propositions 4 and 5).</b> Wald’s weights K<sub>b</sub> = W<sub>b</sub>/(1+W<sub>b</sub>λ²) give a pivot for λ². Conditioning on its largest possible value (equation 11) gives one solution for every draw, found by bisection. Then σ²<sub>B</sub> = λ²σ²<sub>W</sub>, drawn independently.</p>
+              <p><b>A departure from the paper.</b> For the mean with unequal groups, Proposition 5 prints the variance σ²<sub>B</sub>/B + σ²<sub>W</sub>/W<sub>+</sub>. This page uses σ²<sub>B</sub>·Σ(W<sub>b</sub>/W<sub>+</sub>)² + σ²<sub>W</sub>/W<sub>+</sub>, the exact variance of the weighted mean. They agree when groups are equal.</p>
+              <p><b>Balanced two-way (Proposition 3).</b> σ²<sub>W</sub> first, then σ²<sub>AB</sub> given it, then σ²<sub>A</sub> and σ²<sub>B</sub>, each given the interaction’s expected mean square.</p>
+              <p><b>Two ranges for λ².</b> Proposition 1 gives one directly from the F distribution. Proposition 2 gives another by simulation. The paper’s Table 2 reports both, and they differ slightly.</p>
+            </div>
+            <p><b>This page’s own rule.</b> It names a main source only when that source’s whole range is above half. Otherwise it says “too early to tell”. That rule is ours, not the paper’s.</p>
+          </div>
+        </details>
+        <details>
+          <summary>The paper</summary>
+          <div>
+            <p>André Plante and Michael Plante, “Non-negative Gaussian estimation of variance components in random effects models”, <i>Canadian Journal of Statistics</i> 54(2), 2026, e70051. <a href="https://doi.org/10.1002/cjs.70051" target="_blank" rel="noopener">Read it free online</a>.</p>
+            <p class="small soft">This page is an independent implementation. It is checked against the paper’s Tables 2, 3 and 5.</p>
+          </div>
+        </details>
+        <p class="small soft" style="margin-top:14px">Your numbers stay on this device. They are never sent anywhere.</p>
+        <p class="dedication">Dr. André Plante spent decades on the question of how sure we can be. In his last days he was looking forward to apps that would share his method with everyone. This is one of them.</p>
+      </section>
+
+      <div popover id="t-sim">The page tries thousands of answers that could have produced your numbers. Each try is one simulated answer.</div>
+      <div popover id="t-range">The middle 95% of the simulated answers, unless you chose another width. A wide range means the data cannot settle the question yet.</div>
+      <div popover id="t-spread">How far numbers usually sit from their average, in the same units as your numbers.</div>
+    </main>
+    <script>
+      (function() {
+        "use strict";
+        /* The maths. Tests run exactly this block: see tests/load-core.mjs */
+        /* core:start */
+        var NL = String.fromCharCode(10);
+        var CR = String.fromCharCode(13);
+        function splitLines(text) {
+          return String(text).split(CR).join(NL).split(NL);
+        }
+        function esc(s) {
+          return String(s).replace(/[&<>"']/g, function(c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        }
+        function fmt(v) {
+          if (v === null || v === undefined || isNaN(v)) return "—";
+          if (!isFinite(v)) return v > 0 ? "∞" : "—";
+          if (v === 0) return "0";
+          const a = Math.abs(v);
+          if (a < 1e-4) return v.toExponential(2);
+          let dec = a >= 1000 ? 1 : a >= 100 ? 2 : a >= 10 ? 3 : a >= 1 ? 4 : a >= 0.1 ? 5 : a >= 0.01 ? 6 : 8;
+          return Number(v.toFixed(dec)).toLocaleString("en-US", { maximumFractionDigits: dec });
+        }
+        function fmtMom(v) {
+          return v < 0 ? '<span class="neg">' + fmt(v) + "</span>" : fmt(v);
+        }
+        function fmtInt(v) {
+          return Math.round(v).toLocaleString("en-US");
+        }
+        function clamp(x, lo, hi) {
+          return x < lo ? lo : (x > hi ? hi : x);
+        }
+
+        /* special functions */
+        function gammaln(z) {
+          const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+          if (z < 0.5) return Math.log(Math.PI) - Math.log(Math.sin(Math.PI * z)) - gammaln(1 - z);
+          z -= 1;
+          let x = c[0];
+          for (let i = 1; i < c.length; i++) x += c[i] / (z + i);
+          const t = z + c.length - 1.5;
+          return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+        }
+        function gammaP(a, x) {
+          if (x <= 0) return 0;
+          if (x < a + 1) {
+            let ap = a, sum = 1 / a, del = sum;
+            for (let n = 1; n <= 1000; n++) {
+              ap += 1;
+              del *= x / ap;
+              sum += del;
+              if (Math.abs(del) < Math.abs(sum) * 1e-14) break;
+            }
+            return clamp(sum * Math.exp(-x + a * Math.log(x) - gammaln(a)), 0, 1);
+          }
+          let b = x + 1 - a, c = 1e300, d = 1 / b, h = d;
+          for (let i = 1; i <= 1000; i++) {
+            const an = -i * (i - a);
+            b += 2;
+            d = an * d + b;
+            if (Math.abs(d) < 1e-300) d = 1e-300;
+            c = b + an / c;
+            if (Math.abs(c) < 1e-300) c = 1e-300;
+            d = 1 / d;
+            const del = d * c;
+            h *= del;
+            if (Math.abs(del - 1) < 1e-14) break;
+          }
+          return clamp(1 - Math.exp(-x + a * Math.log(x) - gammaln(a)) * h, 0, 1);
+        }
+        function betacf(a, b, x) {
+          const MAXIT = 300, EPS = 3e-13, FPMIN = 1e-300;
+          const qab = a + b, qap = a + 1, qam = a - 1;
+          let c = 1, d = 1 - qab * x / qap;
+          if (Math.abs(d) < FPMIN) d = FPMIN;
+          d = 1 / d;
+          let h = d;
+          for (let m = 1; m <= MAXIT; m++) {
+            const m2 = 2 * m;
+            let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+            d = 1 + aa * d;
+            if (Math.abs(d) < FPMIN) d = FPMIN;
+            c = 1 + aa / c;
+            if (Math.abs(c) < FPMIN) c = FPMIN;
+            d = 1 / d;
+            h *= d * c;
+            aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+            d = 1 + aa * d;
+            if (Math.abs(d) < FPMIN) d = FPMIN;
+            c = 1 + aa / c;
+            if (Math.abs(c) < FPMIN) c = FPMIN;
+            d = 1 / d;
+            const del = d * c;
+            h *= del;
+            if (Math.abs(del - 1) < EPS) break;
+          }
+          return h;
+        }
+        function betai(a, b, x) {
+          if (x <= 0) return 0;
+          if (x >= 1) return 1;
+          const bt = Math.exp(gammaln(a + b) - gammaln(a) - gammaln(b) + a * Math.log(x) + b * Math.log(1 - x));
+          if (x < (a + 1) / (a + b + 2)) return clamp(bt * betacf(a, b, x) / a, 0, 1);
+          return clamp(1 - bt * betacf(b, a, 1 - x) / b, 0, 1);
+        }
+        function chi2CDF(x, k) {
+          return gammaP(k / 2, x / 2);
+        }
+        function fCDF(x, d1, d2) {
+          if (x <= 0) return 0;
+          if (!isFinite(x)) return 1;
+          return betai(d1 / 2, d2 / 2, (d1 * x) / (d1 * x + d2));
+        }
+        function normInv(p) {
+          const a = [-3.969683028665376e01, 2.209460984245205e02, -2.759285984469534e02, 1.383577518672690e02, -3.066479806614716e01, 2.506628277459239e00];
+          const b = [-5.447609879822406e01, 1.615858368580409e02, -1.556989798598866e02, 6.680131188771972e01, -1.328068155288572e01];
+          const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e00, -2.549732539343734e00, 4.374664141464968e00, 2.938163982698783e00];
+          const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e00, 3.754408661907416e00];
+          const plow = 0.02425, phigh = 1 - plow;
+          let q, r;
+          if (p < plow) {
+            q = Math.sqrt(-2 * Math.log(p));
+            return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+          }
+          if (p > phigh) {
+            q = Math.sqrt(-2 * Math.log(1 - p));
+            return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+          }
+          q = p - 0.5;
+          r = q * q;
+          return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+        }
+        function chi2QuantileRobust(p, k) {
+          if (p <= 0) return 0;
+          if (p >= 1) return Infinity;
+          let lo = 0, hi = Math.max(k, 1);
+          while (chi2CDF(hi, k) < p && hi < 1e15) hi *= 2;
+          for (let i = 0; i < 80; i++) {
+            const mid = (lo + hi) / 2;
+            if (chi2CDF(mid, k) < p) lo = mid; else hi = mid;
+          }
+          return (lo + hi) / 2;
+        }
+        function chi2QuantileFast(p, k) {
+          if (p <= 0) return 0;
+          if (p >= 1) return Infinity;
+          const z = normInv(p);
+          const t = 1 - 2 / (9 * k) + z * Math.sqrt(2 / (9 * k));
+          let x = t > 0 ? k * t * t * t : Math.max(k * 0.005, 1e-9);
+          if (!(x > 0) || !isFinite(x)) x = Math.max(k, 1e-9);
+          const lg = gammaln(k / 2);
+          for (let i = 0; i < 7; i++) {
+            const cdf = gammaP(k / 2, x / 2);
+            const logpdf = (k / 2 - 1) * Math.log(x) - x / 2 - (k / 2) * Math.log(2) - lg;
+            const pdf = Math.exp(logpdf);
+            if (!(pdf > 0) || !isFinite(pdf)) break;
+            let step = (cdf - p) / pdf;
+            let xn = x - step;
+            if (!(xn > 0) || !isFinite(xn)) xn = x / 2;
+            x = xn;
+            if (Math.abs(step) < 1e-11 * x) break;
+          }
+          /* Newton can stall far in the lower tail when k is small: check, then bisect */
+          const settled = x > 0 && isFinite(x) && Math.abs(chi2CDF(x, k) / p - 1) < 1e-8;
+          return settled ? x : chi2QuantileRobust(p, k);
+        }
+        function fQuantile(p, d1, d2, iters) {
+          if (p <= 0) return 0;
+          if (p >= 1) return Infinity;
+          iters = iters || 70;
+          let lo = 0, hi = 1;
+          while (fCDF(hi, d1, d2) < p && hi < 1e15) hi *= 2;
+          for (let i = 0; i < iters; i++) {
+            const mid = (lo + hi) / 2;
+            if (fCDF(mid, d1, d2) < p) lo = mid; else hi = mid;
+          }
+          return (lo + hi) / 2;
+        }
+
+        /* seeded RNG */
+        let rngS = 1, spare = null;
+        function setSeed(seed) {
+          rngS = (seed >>> 0) || 0x9e3779b9;
+          spare = null;
+        }
+        function randU() {
+          rngS |= 0;
+          rngS = rngS + 0x6D2B79F5 | 0;
+          let t = Math.imul(rngS ^ rngS >>> 15, 1 | rngS);
+          t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+          return ((t ^ t >>> 14) >>> 0) / 4294967296;
+        }
+        function randn() {
+          if (spare !== null) {
+            const v = spare;
+            spare = null;
+            return v;
+          }
+          let u = 0, v = 0, s = 0;
+          do {
+            u = randU() * 2 - 1;
+            v = randU() * 2 - 1;
+            s = u * u + v * v;
+          } while (s >= 1 || s === 0);
+          const mul = Math.sqrt(-2 * Math.log(s) / s);
+          spare = v * mul;
+          return u * mul;
+        }
+        function randGamma(shape) {
+          if (shape < 1) {
+            let u = randU();
+            if (u < 1e-300) u = 1e-300;
+            return randGamma(shape + 1) * Math.pow(u, 1 / shape);
+          }
+          const d = shape - 1 / 3, c = 1 / Math.sqrt(9 * d);
+          while (true) {
+            const x = randn();
+            let v = 1 + c * x;
+            if (v <= 0) continue;
+            v = v * v * v;
+            const u = randU();
+            if (u < 1 - 0.0331 * x * x * x * x) return d * v;
+            if (Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v;
+          }
+        }
+        function randChi2(k) {
+          let v = 0, guard = 0;
+          do {
+            v = 2 * randGamma(k / 2);
+            guard++;
+          } while ((!(v > 0) || !isFinite(v)) && guard < 50);
+          return v;
+        }
+
+        
+        /* field parsing helpers */
+        function parseNumStr(s) {
+          s = String(s).trim().replace(/\s+/g, "");
+          if (s === "") return NaN;
+          if (s.indexOf(",") >= 0 && s.indexOf(".") >= 0) s = s.replace(/,/g, "");
+          else s = s.replace(",", ".");
+          return Number(s);
+        }
+        
+        function isNumTok(t) {
+          return t !== "" && isFinite(Number(t));
+        }
+        function tokenize(line) {
+          /* cells from a spreadsheet keep their spaces: "Batch 1<tab>10.2" */
+          if (/[\t;]/.test(line)) return line.split(/[\t;]/).map(function(t) {
+            return t.trim();
+          }).filter(Boolean);
+          return line.trim().split(/[\s,]+/).filter(Boolean);
+        }
+
+        /* a heading may be skipped only when it holds no digits: "10.2x" is a typo, not a heading */
+        function isHeader(toks, i) {
+          return i === 0 && !/\d/.test(toks.join(""));
+        }
+        /* "10,5 11,2" could be two numbers or four: never guess */
+        function rejectDecimalCommas(lines) {
+          lines.forEach(function(line) {
+            const parts = line.split(/[\s;]+/).filter(Boolean);
+            const odd = parts.length > 1 && parts.find(function(t) {
+              return /^[-+]?\d+,\d+$/.test(t);
+            });
+            if (odd) throw new Error("“" + odd + "” could be one number or two. Write " + odd.replace(",", ".") + " for one number, or " + odd.replace(",", " ") + " for two.");
+          });
+        }
+
+        /* one-way parsing */
+        function parseOneRaw(text) {
+          const lines = splitLines(text).map(function(l) {
+            return l.trim();
+          }).filter(function(l) {
+            return l !== "" && l.charAt(0) !== "#";
+          });
+          if (lines.length === 0) throw new Error("Add your numbers first.");
+          rejectDecimalCommas(lines);
+          let note = "";
+          const tokLines = lines.map(tokenize);
+          const groups = [];
+          const byLabel = new Map();
+          function addVal(label, v) {
+            if (!byLabel.has(label)) {
+              const g = { label: label, values: [] };
+              byLabel.set(label, g);
+              groups.push(g);
+            }
+            byLabel.get(label).values.push(v);
+          }
+          const firstToks = tokLines.map(function(t) {
+            return t[0];
+          });
+          const hasLabelLine = tokLines.some(function(t) {
+            return t.length >= 2 && !isNumTok(t[0]) && t.slice(1).every(isNumTok);
+          });
+          const allNumeric = tokLines.every(function(t) {
+            return t.every(isNumTok);
+          });
+          if (hasLabelLine) {
+            tokLines.forEach(function(t, i) {
+              if (t.length >= 2 && t.slice(1).every(isNumTok)) {
+                const lab = t[0];
+                for (let j = 1; j < t.length; j++) addVal(lab, Number(t[j]));
+              }
+              else if (isHeader(t, i)) note = "I skipped the first line as a heading: “" + lines[0] + "”.";
+              else throw new Error("Line " + (i + 1) + " doesn’t look right. Write a one-word name, then its numbers, like this: Batch1 10 11 9");
+            });
+          } else if (allNumeric) {
+            const distinctFirst = new Set(firstToks);
+            const twoColCat = tokLines.every(function(t) {
+              return t.length === 2;
+            }) && tokLines.length >= 4 && distinctFirst.size < tokLines.length;
+            if (twoColCat) {
+              note = "I read the first column as group names and the second as measurements. If each column is a group instead, write one line per group with its name first.";
+              tokLines.forEach(function(t) {
+                addVal(t[0], Number(t[1]));
+              });
+            } else {
+              note = "I read each column as one group.";
+              const ncol = tokLines[0].length;
+              if (ncol < 2) throw new Error("That looks like one long list. Put each group on its own line, with its name first, like this: Batch1 10 11 9");
+              tokLines.forEach(function(t, i) {
+                if (t.length !== ncol) throw new Error("Row " + (i + 1) + " has a different number of columns than row 1. For unequal group sizes, use the labelled format: group name first on each line.");
+              });
+              for (let c = 0; c < ncol; c++) {
+                const g = { label: "Group " + (c + 1), values: [] };
+                tokLines.forEach(function(t) {
+                  g.values.push(Number(t[c]));
+                });
+                groups.push(g);
+              }
+            }
+          } else {
+            throw new Error("I can’t read that yet. Put each group on its own line, with its name first, like this: Batch1 10 11 9");
+          }
+          const gs = groups.filter(function(g) {
+            return g.values.length > 0;
+          });
+          if (gs.length === 1 && lines.length > 1) throw new Error("Every line starts with “" + gs[0].label + "”, so it looks like one group. Use one-word names, such as " + gs[0].label + "1 and " + gs[0].label + "2.");
+          if (gs.length < 2) throw new Error("There is only one group. Add another line with a different name.");
+          gs.note = note;
+          return gs;
+        }
+        function computeOneRaw(groups) {
+          const B = groups.length;
+          let Wplus = 0, SW = 0, sumNW = 0;
+          const enriched = groups.map(function(g) {
+            const n = g.values.length;
+            let s = 0;
+            for (const v of g.values) s += v;
+            const mean = s / n;
+            let ss = 0;
+            for (const v of g.values) ss += (v - mean) * (v - mean);
+            Wplus += n;
+            SW += ss;
+            sumNW += n * mean;
+            return { label: g.label, values: g.values, n: n, mean: mean };
+          });
+          const ybarW = sumNW / Wplus;
+          let SB = 0, sumN2 = 0;
+          enriched.forEach(function(g) {
+            SB += g.n * (g.mean - ybarW) * (g.mean - ybarW);
+            sumN2 += g.n * g.n;
+          });
+          const dfB = B - 1, dfW = Wplus - B;
+          const replicated = enriched.filter(function(g) {
+            return g.n > 1;
+          }).length;
+          if (replicated < 2) throw new Error("At least 2 groups need 2 or more numbers. One number cannot show how much a group varies inside.");
+          if (!(SB > 0)) throw new Error("Every group has the same average, so there is nothing to compare. Was a line copied twice?");
+          if (!(SW > 0)) throw new Error("The numbers inside each group are identical, so there is nothing to compare. Were they copied by mistake?");
+          const balanced = enriched.every(function(g) {
+            return g.n === enriched[0].n;
+          });
+          const Wc = balanced ? enriched[0].n : null;
+          const n0 = (Wplus - sumN2 / Wplus) / dfB;
+          return {
+            design: "oneway",
+            source: "raw",
+            note: groups.note || "",
+            groups: enriched,
+            B: B,
+            Wc: Wc,
+            Wplus: Wplus,
+            SB: SB,
+            SW: SW,
+            MB: SB / dfB,
+            MW: SW / dfW,
+            dfB: dfB,
+            dfW: dfW,
+            grandMean: ybarW,
+            balanced: balanced,
+            n0: n0,
+            momentB: (SB / dfB - SW / dfW) / n0
+          };
+        }
+        function oneFromSummary(B, W, MB, MW, mean) {
+          const dfB = B - 1, dfW = B * (W - 1);
+          return {
+            design: "oneway",
+            source: "summary",
+            groups: null,
+            B: B,
+            Wc: W,
+            Wplus: B * W,
+            SB: dfB * MB,
+            SW: dfW * MW,
+            MB: MB,
+            MW: MW,
+            dfB: dfB,
+            dfW: dfW,
+            grandMean: mean,
+            balanced: true,
+            n0: W,
+            momentB: (MB - MW) / W
+          };
+        }
+        
+        /* classical moment estimates; the only place they are computed for two-way data */
+        function addTwoMoments(p) {
+          p.momentAB = (p.MSAB - p.MSW) / p.Wrep;
+          p.momentA = (p.MSA - p.MSAB) / (p.B * p.Wrep);
+          p.momentB = (p.MSB - p.MSAB) / (p.A * p.Wrep);
+          return p;
+        }
+
+        /* two-way parsing */
+        function parseTwoRaw(text) {
+          const lines = splitLines(text).map(function(l) {
+            return l.trim();
+          }).filter(function(l) {
+            return l !== "" && l.charAt(0) !== "#";
+          });
+          if (lines.length === 0) throw new Error("Add your numbers first.");
+          rejectDecimalCommas(lines);
+          let note = "";
+          const tokLines = lines.map(tokenize);
+          const cells = new Map();
+          const Alevels = [], Blevels = [];
+          const seenA = new Set(), seenB = new Set();
+          const SEP = String.fromCharCode(31);
+          tokLines.forEach(function(t, i) {
+            if (t.length >= 3 && isNumTok(t[t.length - 1])) {
+              const a = t[0], b = t.slice(1, t.length - 1).join("_"), v = Number(t[t.length - 1]);
+              const key = a + SEP + b;
+              if (!cells.has(key)) cells.set(key, { a: a, b: b, values: [] });
+              cells.get(key).values.push(v);
+              if (!seenA.has(a)) {
+                seenA.add(a);
+                Alevels.push(a);
+              }
+              if (!seenB.has(b)) {
+                seenB.add(b);
+                Blevels.push(b);
+              }
+            } else if (isHeader(t, i)) note = "I skipped the first line as a heading: “" + lines[0] + "”.";
+            else throw new Error("Line " + (i + 1) + " doesn’t look right. Write the thing, the person, then the number, like this: Cookie1 Ana 10.2");
+          });
+          const A = Alevels.length, B = Blevels.length;
+          if (A < 2 || B < 2) throw new Error("You need at least 2 things, measured by at least 2 people or machines.");
+          if (cells.size !== A * B) throw new Error("Some pairs are missing: I found " + cells.size + " of " + (A * B) + ". Everyone must measure everything. A name spelled two ways also causes this.");
+          let Wrep = null;
+          cells.forEach(function(c) {
+            if (Wrep === null) Wrep = c.values.length; else if (c.values.length !== Wrep) Wrep = -1;
+          });
+          if (Wrep < 2) throw new Error("Everyone must measure everything equally often, at least twice. Some combinations have more or fewer.");
+          let total = 0, sum = 0;
+          cells.forEach(function(c) {
+            c.n = c.values.length;
+            c.mean = 0;
+            c.values.forEach(function(v) {
+              c.mean += v;
+              sum += v;
+            });
+            c.mean /= c.n;
+            total += c.n;
+          });
+          const cellsList = [];
+          cells.forEach(function(c) {
+            cellsList.push({ a: c.a, b: c.b, mean: c.mean, n: c.n, values: c.values });
+          });
+          const grand = sum / total;
+          const meanA = {}, meanB = {};
+          Alevels.forEach(function(a) {
+            let s = 0, n = 0;
+            cells.forEach(function(c) {
+              if (c.a === a) {
+                s += c.mean * c.n;
+                n += c.n;
+              }
+            });
+            meanA[a] = s / n;
+          });
+          Blevels.forEach(function(b) {
+            let s = 0, n = 0;
+            cells.forEach(function(c) {
+              if (c.b === b) {
+                s += c.mean * c.n;
+                n += c.n;
+              }
+            });
+            meanB[b] = s / n;
+          });
+          let SSA = 0, SSB = 0, SSAB = 0, SSW = 0;
+          Alevels.forEach(function(a) {
+            SSA += B * Wrep * (meanA[a] - grand) * (meanA[a] - grand);
+          });
+          Blevels.forEach(function(b) {
+            SSB += A * Wrep * (meanB[b] - grand) * (meanB[b] - grand);
+          });
+          cells.forEach(function(c) {
+            const resid = c.mean - meanA[c.a] - meanB[c.b] + grand;
+            SSAB += Wrep * resid * resid;
+            c.values.forEach(function(v) {
+              SSW += (v - c.mean) * (v - c.mean);
+            });
+          });
+          [ ["first factor", SSA], ["second factor", SSB], ["combination", SSAB], ["repeats", SSW] ].forEach(function(p) {
+            if (!(p[1] > 0)) throw new Error("There is no difference at all for the " + p[0] + ", so the method cannot run. Were some numbers copied by mistake?");
+          });
+          return addTwoMoments({
+            design: "twoway",
+            source: "raw",
+            note: note,
+            AName: "First factor",
+            BName: "Second factor",
+            Alevels: Alevels,
+            Blevels: Blevels,
+            cellsList: cellsList,
+            A: A,
+            B: B,
+            Wrep: Wrep,
+            SSA: SSA,
+            SSB: SSB,
+            SSAB: SSAB,
+            SSW: SSW,
+            MSA: SSA / (A - 1),
+            MSB: SSB / (B - 1),
+            MSAB: SSAB / ((A - 1) * (B - 1)),
+            MSW: SSW / (A * B * (Wrep - 1)),
+            dfA: A - 1,
+            dfB: B - 1,
+            dfAB: (A - 1) * (B - 1),
+            dfW: A * B * (Wrep - 1),
+            grandMean: grand,
+            N: total
+          });
+        }
+        function twoFromSummary(o) {
+          const AName = o.AName, BName = o.BName, A = o.A, B = o.B, W = o.W;
+          const MSA = o.MSA, MSB = o.MSB, MSAB = o.MSAB, MSW = o.MSW, mean = o.mean;
+          return addTwoMoments({
+            design: "twoway",
+            source: "summary",
+            AName: AName,
+            BName: BName,
+            Alevels: null,
+            Blevels: null,
+            cellsList: null,
+            A: A,
+            B: B,
+            Wrep: W,
+            SSA: (A - 1) * MSA,
+            SSB: (B - 1) * MSB,
+            SSAB: (A - 1) * (B - 1) * MSAB,
+            SSW: A * B * (W - 1) * MSW,
+            MSA: MSA,
+            MSB: MSB,
+            MSAB: MSAB,
+            MSW: MSW,
+            dfA: A - 1,
+            dfB: B - 1,
+            dfAB: (A - 1) * (B - 1),
+            dfW: A * B * (W - 1),
+            grandMean: mean,
+            N: A * B * W
+          });
+        }
+        
+        /* ratio: classical vs Gaussian analytic */
+        function MbStar(lambda, sizes, means) {
+          const B = sizes.length;
+          let Kp = 0, num = 0;
+          const Ks = new Array(B);
+          for (let b = 0; b < B; b++) {
+            Ks[b] = sizes[b] / (1 + sizes[b] * lambda);
+            Kp += Ks[b];
+            num += Ks[b] * means[b];
+          }
+          const ystar = num / Kp;
+          let SS = 0;
+          for (let b = 0; b < B; b++) {
+            const d = means[b] - ystar;
+            SS += Ks[b] * d * d;
+          }
+          return SS / (B - 1);
+        }
+        function solveLambdaForTarget(target, sizes, means, MB) {
+          if (!(target < MB)) return 0;
+          if (!(target > 0)) return Infinity;
+          let lo = 0, hi = 1;
+          while (MbStar(hi, sizes, means) > target && hi < 1e15) hi *= 2;
+          for (let i = 0; i < 55; i++) {
+            const mid = (lo + hi) / 2;
+            if (MbStar(mid, sizes, means) > target) lo = mid; else hi = mid;
+          }
+          return (lo + hi) / 2;
+        }
+        function ratioInfo(p, alpha) {
+          const a2 = alpha / 2, d1 = p.dfB, d2 = p.dfW, V = p.MB / p.MW;
+          const Fmax = fCDF(V, d1, d2);
+          let point, rawLo, rawHi, hasLo = true, hasHi = true, meLo, meHi;
+          if (p.balanced) {
+            point = (V - 1) / p.Wc;
+            const fqHi = fQuantile(1 - a2, d1, d2, 80), fqLo = fQuantile(a2, d1, d2, 80);
+            rawLo = (V / fqHi - 1) / p.Wc;
+            rawHi = (V / fqLo - 1) / p.Wc;
+            meLo = (V / fQuantile((1 - a2) * Fmax, d1, d2, 80) - 1) / p.Wc;
+            meHi = (V / fQuantile(a2 * Fmax, d1, d2, 80) - 1) / p.Wc;
+          } else {
+            const sizes = p.groups.map(function(g) {
+              return g.n;
+            }), means = p.groups.map(function(g) {
+              return g.mean;
+            });
+            point = p.momentB / p.MW;
+            const tLo = p.MW * fQuantile(1 - a2, d1, d2, 80), tHi = p.MW * fQuantile(a2, d1, d2, 80);
+            hasLo = tLo <= p.MB;
+            hasHi = tHi <= p.MB;
+            rawLo = hasLo ? solveLambdaForTarget(tLo, sizes, means, p.MB) : 0;
+            rawHi = hasHi ? solveLambdaForTarget(tHi, sizes, means, p.MB) : NaN;
+            meLo = solveLambdaForTarget(p.MW * fQuantile((1 - a2) * Fmax, d1, d2, 80), sizes, means, p.MB);
+            meHi = solveLambdaForTarget(p.MW * fQuantile(a2 * Fmax, d1, d2, 80), sizes, means, p.MB);
+          }
+          const empty = p.balanced ? (rawHi < 0) : (!hasHi);
+          const truncated = p.balanced ? (rawLo < 0 && !empty) : (!hasLo && hasHi);
+          return {
+            V: V,
+            Fmax: Fmax,
+            point: point,
+            rawLo: rawLo,
+            rawHi: rawHi,
+            empty: empty,
+            truncated: truncated,
+            classicalLo: Math.max(0, rawLo),
+            classicalHi: rawHi,
+            meLo: Math.max(0, meLo),
+            meHi: meHi,
+            hasLo: hasLo,
+            hasHi: hasHi
+          };
+        }
+
+        /* simulation draws */
+        function conditionalVC(S, df, Eprev, coeff) {
+          const Gmax = chi2CDF(S / Eprev, df);
+          const q = clamp(randU() * Gmax, 1e-13, 1 - 1e-13);
+          const chiQ = chi2QuantileFast(q, df);
+          const v = (S / chiQ - Eprev) / coeff;
+          return v > 0 ? v : 0;
+        }
+        function makeOneDefs(p) {
+          return [
+            {
+              key: "sigmaW",
+              label: "Differences between repeats in a group (σ²W(B))",
+              kind: "variance"
+            },
+            {
+              key: "sigmaB",
+              label: "Differences between groups (σ²B)",
+              kind: "variance"
+            },
+            {
+              key: "lambda",
+              label: "Groups ÷ repeats (λ² = σ²B / σ²W(B))",
+              kind: "ratio"
+            },
+            {
+              key: "total",
+              label: "Total variance (groups + repeats)",
+              kind: "variance"
+            },
+            {
+              key: "icc",
+              label: "Groups’ share of the total",
+              kind: "proportion"
+            },
+            { key: "mu", label: "Overall average (μ)", kind: "mean" }
+          ];
+        }
+        function makeTwoDefs(p, tol) {
+          const An = p.AName, Bn = p.BName;
+          return [
+            {
+              key: "sigmaA",
+              label: "Differences from " + An + " (σ²A)",
+              kind: "variance",
+              group: "main"
+            },
+            {
+              key: "sigmaB",
+              label: "Differences from " + Bn + " (σ²B)",
+              kind: "variance",
+              group: "main"
+            },
+            {
+              key: "sigmaAB",
+              label: "Extra differences when the two combine (σ²AB)",
+              kind: "variance",
+              group: "main"
+            },
+            {
+              key: "sigmaW",
+              label: "Differences between repeats (σ²W(AB))",
+              kind: "variance",
+              group: "main"
+            },
+            {
+              key: "total",
+              label: "Total variance",
+              kind: "variance",
+              group: "main"
+            },
+            {
+              key: "propA",
+              label: "Share of total — " + An,
+              kind: "proportion",
+              group: "main"
+            },
+            {
+              key: "propB",
+              label: "Share of total — " + Bn,
+              kind: "proportion",
+              group: "main"
+            },
+            {
+              key: "propAB",
+              label: "Share of total — combination",
+              kind: "proportion",
+              group: "main"
+            },
+            {
+              key: "propW",
+              label: "Share of total — repeats",
+              kind: "proportion",
+              group: "main"
+            },
+            { key: "mu", label: "Overall average (μ)", kind: "mean", group: "main" },
+            {
+              key: "gammaM",
+              label: "Variance added by the measuring (γM: second factor + combination + repeats)",
+              kind: "variance",
+              group: "gauge"
+            },
+            {
+              key: "gammaR",
+              label: "Real differences ÷ measuring (γR = γP / γM)",
+              kind: "ratio",
+              group: "gauge"
+            },
+            {
+              key: "rhoP",
+              label: "Share from the things measured (ρP)",
+              kind: "proportion",
+              group: "gauge"
+            },
+            {
+              key: "rhoM",
+              label: "Share from the measuring (ρM)",
+              kind: "proportion",
+              group: "gauge"
+            },
+            {
+              key: "ndc",
+              label: "Signal-to-noise ratio, or levels you can tell apart (√(2γR))",
+              kind: "ratio",
+              group: "gauge"
+            },
+            {
+              key: "dr",
+              label: "Discrimination ratio (1 + 2γR)",
+              kind: "ratio",
+              group: "gauge"
+            },
+            {
+              key: "ptr",
+              label: "Precision-to-tolerance ratio (k√γM ÷ tolerance)",
+              kind: "ratio",
+              group: "gauge",
+              needsTol: true
+            },
+            {
+              key: "cp",
+              label: "Capability ratio, as in the paper’s Table 4 (tolerance ÷ k√γM)",
+              kind: "ratio",
+              group: "gauge",
+              needsTol: true
+            }
+          ];
+        }
+        /* one draw per call, in the order of makeOneDefs / makeTwoDefs */
+        function makeSampler(p, tol) {
+          let drawOne;
+          if (p.design === "oneway") {
+            if (p.balanced) {
+              const SB = p.SB, SW = p.SW, B = p.B, W = p.Wc, dfW = p.dfW, dfB = p.dfB, gm = p.grandMean;
+              drawOne = function() {
+                const sW = SW / randChi2(dfW);
+                const sB = conditionalVC(SB, dfB, sW, W);
+                const lam = sW > 0 ? sB / sW : 0;
+                const tot = sB + sW;
+                const mu = gm - Math.sqrt(sB / B + sW / (B * W)) * randn();
+                return [sW, sB, lam, tot, tot > 0 ? sB / tot : 0, mu];
+              };
+            } else {
+              const sizes = p.groups.map(function(g) {
+                return g.n;
+              });
+              const means = p.groups.map(function(g) {
+                return g.mean;
+              });
+              const SW = p.SW, MW = p.MW, MB = p.MB, dfW = p.dfW, dfB = p.dfB, Wplus = p.Wplus;
+              const V = MB / MW, Fmax = fCDF(V, dfB, dfW);
+              let wVarCoef = 0;
+              sizes.forEach(function(n) {
+                const w = n / Wplus;
+                wVarCoef += w * w;
+              });
+              drawOne = function() {
+                const sW = SW / randChi2(dfW);
+                let pt = randU() * Fmax;
+                pt = clamp(pt, 1e-12, 1 - 1e-12);
+                const fq = fQuantile(pt, dfB, dfW, 42);
+                const target = MW * fq;
+                const lam = solveLambdaForTarget(target, sizes, means, MB);
+                const sB = lam * sW;
+                const tot = sB + sW;
+                const mu = p.grandMean - Math.sqrt(sB * wVarCoef + sW / Wplus) * randn();
+                return [sW, sB, lam, tot, tot > 0 ? sB / tot : 0, mu];
+              };
+            }
+          } else {
+            const SA = p.SSA, SBb = p.SSB, SAB = p.SSAB, SW = p.SSW;
+            const A = p.A, B = p.B, W = p.Wrep, gm = p.grandMean;
+            const dfA = p.dfA, dfB = p.dfB, dfAB = p.dfAB, dfW = p.dfW;
+            drawOne = function() {
+              const sW = SW / randChi2(dfW);
+              const sAB = conditionalVC(SAB, dfAB, sW, W);
+              const Eab = sW + W * sAB;
+              const sA = conditionalVC(SA, dfA, Eab, B * W);
+              const sB = conditionalVC(SBb, dfB, Eab, A * W);
+              const tot = sA + sB + sAB + sW;
+              const mu = gm - Math.sqrt(sA / A + sB / B + sAB / (A * B) + sW / (A * B * W)) * randn();
+              const gM = sB + sAB + sW;
+              const gR = gM > 0 ? sA / gM : 0;
+              const sqrtTol = tol ? Math.sqrt(gM) : NaN;
+              const ptr = tol ? (tol.k * sqrtTol / tol.width) : NaN;
+              const cp = tol ? (tol.width / (tol.k * sqrtTol)) : NaN;
+              return [sA, sB, sAB, sW, tot, tot > 0 ? sA / tot : 0, tot > 0 ? sB / tot : 0, tot > 0 ? sAB / tot : 0, tot > 0 ? sW / tot : 0, mu,
+                gM, gR, tot > 0 ? sA / tot : 0, tot > 0 ? gM / tot : 0, Math.sqrt(2 * gR), 1 + 2 * gR, ptr, cp];
+            };
+          }
+          return drawOne;
+        }
+        
+        function quantileSorted(sorted, p) {
+          const n = sorted.length;
+          if (n === 0) return NaN;
+          const pos = p * (n - 1), lo = Math.floor(pos), hi = Math.ceil(pos);
+          if (lo === hi) return sorted[lo];
+          return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+        }
+        function computeStats(store, level) {
+          const N = store.length;
+          const sorted = Float64Array.from(store);
+          sorted.sort();
+          const a2 = (1 - level) / 2;
+          const loI = Math.ceil(level * N);
+          let bestI = 0, bestW = Infinity;
+          for (let i = 0; i + loI - 1 < N; i++) {
+            const w = sorted[i + loI - 1] - sorted[i];
+            if (w < bestW) {
+              bestW = w;
+              bestI = i;
+            }
+          }
+          let mean = 0;
+          for (let i = 0; i < N; i++) mean += store[i];
+          mean /= N;
+          let sd = 0;
+          for (let i = 0; i < N; i++) {
+            const d = store[i] - mean;
+            sd += d * d;
+          }
+          sd = N > 1 ? Math.sqrt(sd / (N - 1)) : 0;
+          return {
+            sorted: sorted,
+            median: quantileSorted(sorted, 0.5),
+            mean: mean,
+            sd: sd,
+            meLo: quantileSorted(sorted, a2),
+            meHi: quantileSorted(sorted, 1 - a2),
+            hpdLo: sorted[bestI],
+            hpdHi: sorted[bestI + loI - 1]
+          };
+        }
+        /* Do the answers pile up at zero? Compares equal slices from zero to 1.5 medians.
+           The paper reads a peak away from zero as a clue, not a test, and so do we. */
+        function pilesAtZero(store, median) {
+          const n = 12, hi = median * 1.5, counts = new Array(n).fill(0);
+          for (const v of store) if (v < hi) counts[Math.floor(v / hi * n)]++;
+          return counts[0] === Math.max.apply(null, counts);
+        }
+        /* the share left over when st is a share of the whole */
+        function restOf(st) {
+          return { median: 1 - st.median, meLo: 1 - st.meHi, meHi: 1 - st.meLo };
+        }
+        /* Name a main source only when its whole range lies above half. This is the
+           app's own wording rule, not part of the paper. */
+        function mainSource(shares) {
+          const lead = shares.slice().sort(function(a, b) {
+            return b.st.median - a.st.median;
+          })[0];
+          return { lead: lead, sure: lead.st.meLo > 0.5 };
+        }
+        function histInfo(def, st, store) {
+          const sorted = st.sorted;
+          let lo = (def.kind === "mean") ? quantileSorted(sorted, 0.001) : 0;
+          /* stop just past the reported range, so a long tail cannot flatten the picture */
+          let hi = def.kind === "mean" ? quantileSorted(sorted, 0.999) : Math.min(sorted[sorted.length - 1], st.meHi * 1.15);
+          if (!(hi > lo)) hi = lo + Math.abs(lo) * 0.1 || 1;
+          const bins = 44, counts = new Float64Array(bins);
+          let below = 0, above = 0;
+          for (let i = 0; i < store.length; i++) {
+            const v = store[i];
+            if (v < lo) below++;
+            else if (v > hi) above++;
+            else {
+              let idx = Math.floor((v - lo) / (hi - lo) * bins);
+              if (idx >= bins) idx = bins - 1;
+              counts[idx]++;
+            }
+          }
+          let max = 0, modeI = 0;
+          for (let i = 0; i < bins; i++) if (counts[i] > max) {
+            max = counts[i];
+            modeI = i;
+          }
+          return {
+            lo: lo,
+            hi: hi,
+            counts: counts,
+            max: max,
+            modeCenter: lo + (modeI + 0.5) * ((hi - lo) / bins),
+            below: below,
+            above: above
+          };
+        }
+        
+        /* core:end */
+
+        /* ---------- page state ---------- */
+        const $ = function(id) {
+          return document.getElementById(id);
+        };
+        const all = function(sel) {
+          return Array.from(document.querySelectorAll(sel));
+        };
+        let mode = "oneway", kind = "raw";
+        let appLevel = 95, appDraws = 30000;
+        let running = false, cancelled = false;
+        let last = null, ranWith = null;
+        const isSimple = function() {
+          return $("simpleMode").checked;
+        };
+        function reportError(err, where) {
+          if (window.tinker && tinker.reportError) tinker.reportError(err, where);
+          else console.error(where, err);
+        }
+
+        /* ---------- reading the form ---------- */
+        function fieldNum(id, label) {
+          const v = parseNumStr($(id).value);
+          if (!isFinite(v)) throw new Error(label + " needs a number.");
+          return v;
+        }
+        function fieldPos(id, label) {
+          const v = fieldNum(id, label);
+          if (!(v > 0)) throw new Error(label + " must be bigger than zero.");
+          return v;
+        }
+        function fieldInt(id, label) {
+          const v = fieldNum(id, label);
+          if (!Number.isInteger(v) || v < 2) throw new Error(label + " must be a whole number, 2 or more.");
+          return v;
+        }
+        function parseData() {
+          if (mode === "oneway") {
+            if (kind === "raw") return computeOneRaw(parseOneRaw($("oneRaw").value));
+            return oneFromSummary(fieldInt("osB", "Number of groups"), fieldInt("osW", "Measurements in each group"),
+              fieldPos("osMB", "Mean square between groups"), fieldPos("osMW", "Mean square within groups"), fieldNum("osMean", "Overall average"));
+          }
+          const names = { AName: $("tsAName").value.trim() || "First factor", BName: $("tsBName").value.trim() || "Second factor" };
+          if (kind === "raw") return Object.assign(parseTwoRaw($("twoRaw").value), names);
+          return twoFromSummary(Object.assign(names, {
+            A: fieldInt("tsA", "Levels of the first factor"), B: fieldInt("tsB", "Levels of the second factor"), W: fieldInt("tsW", "Repeats"),
+            MSA: fieldPos("tsMA", "Mean square A"), MSB: fieldPos("tsMB", "Mean square B"), MSAB: fieldPos("tsMAB", "Mean square AB"),
+            MSW: fieldPos("tsMW", "Mean square within"), mean: fieldNum("tsMean", "Overall average")
+          }));
+        }
+        function parseTol() {
+          if (mode !== "twoway" || !$("gaugeOn").checked) return null;
+          const lo = $("tolLSL").value.trim(), hi = $("tolUSL").value.trim();
+          if (lo === "" && hi === "") return null;
+          const lsl = parseNumStr(lo), usl = parseNumStr(hi), k = parseNumStr($("tolK").value);
+          if (!isFinite(lsl) || !isFinite(usl)) throw new Error("Fill in both limits, or leave both empty.");
+          if (!(usl > lsl)) throw new Error("The highest acceptable value must be above the lowest.");
+          if (!(k > 0)) throw new Error("The spread multiplier must be bigger than zero. It is usually 6.");
+          return { lsl: lsl, usl: usl, k: k, width: usl - lsl };
+        }
+
+        /* ---------- words and small pieces of markup ---------- */
+        /* rounded for reading; tables, report and CSV keep full precision */
+        function short(v) {
+          if (!isFinite(v)) return fmt(v);
+          return Math.abs(v) >= 100 ? fmtInt(v) : String(Number(v.toPrecision(2)));
+        }
+        function shortPct(v) {
+          if (v < 0.01) return "under 1%";
+          if (v > 0.99) return "over 99%";
+          return Math.round(v * 100) + "%";
+        }
+        /* plain text of trusted markup; a template never runs what it holds */
+        function textOf(html) {
+          const t = document.createElement("template");
+          t.innerHTML = html;
+          return t.content.textContent;
+        }
+        function table(heads, rows) {
+          const cls = function(i) {
+            return heads[i].charAt(0) === "#" ? ' class="num"' : "";
+          };
+          const name = heads.map(function(h) {
+            return esc(h.replace("#", ""));
+          });
+          return "<table><thead><tr>" + name.map(function(h, i) {
+            return "<th" + cls(i) + ">" + h + "</th>";
+          }).join("") + "</tr></thead><tbody>" + rows.map(function(row) {
+            return "<tr>" + row.map(function(cell, i) {
+              return "<td" + cls(i) + ' data-label="' + name[i] + '"><span>' + cell + "</span></td>";
+            }).join("") + "</tr>";
+          }).join("") + "</tbody></table>";
+        }
+        const span = function(st) {
+          return fmt(st.meLo) + " to " + fmt(st.meHi);
+        };
+
+        /* every measurement as a dot, one row per group, with a bar at the group's average */
+        function dotSVG(rows, average) {
+          if (!rows || rows.length > 14) return "";
+          let lo = Infinity, hi = -Infinity;
+          rows.forEach(function(r) {
+            r.values.forEach(function(v) {
+              lo = Math.min(lo, v);
+              hi = Math.max(hi, v);
+            });
+          });
+          const W = 340, left = 96, right = 326, rowH = 26, H = rows.length * rowH + 26, bottom = rows.length * rowH + 4;
+          const x = function(v) {
+            return (left + (v - lo) / (hi - lo || 1) * (right - left)).toFixed(1);
+          };
+          let s = '<svg class="dots" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Each measurement as a dot, one row per group, around the overall average of ' + esc(fmt(average)) + '">';
+          rows.forEach(function(r, i) {
+            const y = i * rowH + 14, label = r.label.length > 15 ? r.label.slice(0, 14) + "…" : r.label;
+            s += '<text x="0" y="' + (y + 4) + '">' + esc(label) + '</text><line class="axis" x1="' + left + '" x2="' + right + '" y1="' + y + '" y2="' + y + '"/>';
+            r.values.forEach(function(v) {
+              s += '<circle cx="' + x(v) + '" cy="' + y + '" r="5"/>';
+            });
+            s += '<line class="mean" x1="' + x(r.mean) + '" x2="' + x(r.mean) + '" y1="' + (y - 10) + '" y2="' + (y + 10) + '"/>';
+          });
+          const mid = Number(x(average));
+          s += '<line class="overall" x1="' + mid + '" x2="' + mid + '" y1="0" y2="' + bottom + '"/>';
+          if (mid > left + 60 && mid < right - 60) s += '<text x="' + mid + '" y="' + (H - 4) + '" text-anchor="middle" class="strong">average ' + esc(fmt(average)) + "</text>";
+          return s + '<text x="' + left + '" y="' + (H - 4) + '">' + esc(fmt(lo)) + '</text><text x="' + right + '" y="' + (H - 4) + '" text-anchor="end">' + esc(fmt(hi)) + "</text></svg>";
+        }
+        function histSVG(def, st, h) {
+          const x0 = 8, x1 = 312, base = 104, top = 14, bw = (x1 - x0) / h.counts.length;
+          const x = function(v) {
+            return x0 + clamp((v - h.lo) / (h.hi - h.lo), 0, 1) * (x1 - x0);
+          };
+          let s = '<svg class="hist" viewBox="0 0 320 132" role="img" aria-label="' + esc(def.label + ": middle " + fmt(st.median) + ", range " + span(st)) + '">';
+          h.counts.forEach(function(c, i) {
+            const bh = c / h.max * (base - top);
+            if (bh > 0) s += '<rect x="' + (x0 + i * bw + 0.5).toFixed(1) + '" y="' + (base - bh).toFixed(1) + '" width="' + (bw - 1).toFixed(1) + '" height="' + bh.toFixed(1) + '"/>';
+          });
+          const m = x(st.median).toFixed(1), a = x(st.meLo).toFixed(1), b = x(st.meHi).toFixed(1);
+          s += '<line class="axis" x1="8" x2="312" y1="104" y2="104"/><line class="mark" x1="' + m + '" x2="' + m + '" y1="8" y2="104"/>';
+          s += '<line class="mark" x1="' + a + '" x2="' + b + '" y1="112" y2="112"/>';
+          return s + '<text x="8" y="128">' + esc(fmt(st.meLo)) + '</text><text x="312" y="128" text-anchor="end">' + esc(fmt(st.meHi)) + "</text></svg>";
+        }
+
+        /* ---------- step 3: is this right? ---------- */
+        function previewHTML(p) {
+          const one = p.design === "oneway";
+          const n = one ? p.Wplus : p.N;
+          let h = "<p>" + (one
+            ? "I read <b>" + p.B + " groups</b> and <b>" + fmtInt(n) + " measurements</b>."
+            : "I read <b>" + p.A + "</b> under “" + esc(p.AName) + "” and <b>" + p.B + "</b> under “" + esc(p.BName) + "”. Each pair has <b>" + p.Wrep + " measurements</b>, so " + fmtInt(n) + " in total.") +
+            " The overall average is <b>" + fmt(p.grandMean) + "</b>.</p>";
+          if (p.note) h += '<p class="note">' + esc(p.note) + "</p>";
+          const rows = one ? p.groups : p.cellsList && p.cellsList.map(function(c) {
+            return { label: c.a + " " + c.b, values: c.values, mean: c.mean };
+          });
+          if (rows) {
+            h += dotSVG(rows, p.grandMean) + '<p class="small soft">Each dot is one measurement. The short bar is its group’s average. The dashed line is the overall average.</p>';
+            h += "<details><summary>See the averages</summary><div>" + table(["Group", "#How many", "#Average"], rows.map(function(r) {
+              return [esc(r.label), r.values.length, fmt(r.mean)];
+            })) + "</div></details>";
+          }
+          h += '<p class="small soft tech-only">' + (one
+            ? "df " + p.dfB + " and " + p.dfW + " · MS(B) " + fmt(p.MB) + " · MS(W) " + fmt(p.MW) + " · moment estimate of σ²B " + fmtMom(p.momentB)
+            : "MS(A) " + fmt(p.MSA) + " · MS(B) " + fmt(p.MSB) + " · MS(AB) " + fmt(p.MSAB) + " · MS(W) " + fmt(p.MSW)) + "</p>";
+          return h;
+        }
+        /* returns the parsed data, or null when it cannot be read yet */
+        function updatePreview() {
+          refreshStale();
+          try {
+            const p = parseData();
+            parseTol();
+            $("dataPreview").innerHTML = previewHTML(p);
+            $("dataError").textContent = "";
+            $("runBtn").disabled = running;
+            return p;
+          } catch (e) {
+            /* an empty box is not a mistake */
+            const empty = kind === "raw" && rawBox().value.trim() === "";
+            $("dataPreview").innerHTML = empty ? '<p class="soft">Your numbers will appear here.</p>' : '<p class="error">' + esc(e.message) + "</p>";
+            $("runBtn").disabled = true;
+            $("dataError").textContent = empty ? "" : e.message;
+            return null;
+          }
+        }
+
+        /* ---------- the answer ---------- */
+        function sharesOf(p, S, gauge) {
+          if (p.design === "oneway") return [
+            { name: "Differences between groups", tag: "Groups", st: S.icc, spread: S.sigmaB, piles: S.sigmaB.piles, means: "Group averages usually sit this far from the overall average" },
+            { name: "Differences between repeats in a group", tag: "Repeats", st: restOf(S.icc), spread: S.sigmaW, means: "Measurements in one group usually sit this far from that group’s average" }
+          ];
+          if (gauge) return [
+            { name: "Real differences: " + p.AName, tag: "Real", st: S.rhoP, spread: S.sigmaA, piles: S.sigmaA.piles, means: "Real differences usually move a number by" },
+            { name: "The measuring: " + p.BName + ", combined effects and repeats", tag: "Measuring", st: S.rhoM, spread: S.gammaM, means: "The measuring usually moves a number by" }
+          ];
+          return [
+            { name: p.AName, tag: p.AName, st: S.propA, spread: S.sigmaA, piles: S.sigmaA.piles },
+            { name: p.BName, tag: p.BName, st: S.propB, spread: S.sigmaB, piles: S.sigmaB.piles },
+            { name: p.AName + " and " + p.BName + " combined", tag: "Combined", st: S.propAB, spread: S.sigmaAB, piles: S.sigmaAB.piles },
+            { name: "Repeats", tag: "Repeats", st: S.propW, spread: S.sigmaW }
+          ];
+        }
+        /* {title, detail, next}: escaped markup */
+        function verdict(p, S, gauge) {
+          const range = function(st) {
+            return "about " + shortPct(st.median) + " of the variation (range " + shortPct(st.meLo) + " to " + shortPct(st.meHi) + ")";
+          };
+          if (p.design === "oneway") {
+            const m = mainSource([{ key: "groups", st: S.icc }, { key: "repeats", st: restOf(S.icc) }]);
+            if (!m.sure) return {
+              title: "Too early to tell.",
+              detail: "Your numbers fit very different answers. The groups could account for anywhere from " + shortPct(S.icc.meLo) + " to " + shortPct(S.icc.meHi) + " of the variation. The best single answer is " + shortPct(S.icc.median) + ".",
+              next: p.dfB < p.dfW ? "Measure more groups. You have " + p.B + ", and that limits the answer most." : "Take more measurements in each group."
+            };
+            if (m.lead.key === "groups") return {
+              title: "Most of it comes from the groups.",
+              detail: "Differences between groups account for " + range(m.lead.st) + ".",
+              next: "Look for what makes the groups differ. Until you know, don’t mix their results together."
+            };
+            return {
+              title: "Most of it comes from inside the groups.",
+              detail: "Differences between repeats account for " + range(m.lead.st) + ".",
+              next: "Look inside a group first. Is the measuring unsteady, or do the items themselves vary?"
+            };
+          }
+          const A = esc(p.AName), B = esc(p.BName);
+          if (gauge) {
+            const m = mainSource([{ key: "real", st: S.rhoP }, { key: "measuring", st: S.rhoM }]);
+            if (!m.sure) return {
+              title: "Too early to tell.",
+              detail: "Your numbers fit very different answers. The measuring could account for anywhere from " + shortPct(S.rhoM.meLo) + " to " + shortPct(S.rhoM.meHi) + " of the variation. The best single answer is " + shortPct(S.rhoM.median) + ".",
+              next: p.B <= p.A ? "Add more to “" + B + "”. You have " + p.B + ", and that limits the answer most." : "Add more to “" + A + "”. You have " + p.A + ", and that limits the answer most."
+            };
+            if (m.lead.key === "real") return {
+              title: "Most of the difference is real.",
+              detail: "“" + A + "” accounts for " + range(m.lead.st) + ". The measuring is the smaller part.",
+              next: "Look at why they differ. Whether the measuring is good enough depends on the precision you need."
+            };
+            return {
+              title: "Most of it comes from the measuring.",
+              detail: "The measuring accounts for " + range(m.lead.st) + ".",
+              next: "Steady the measuring first, then measure again."
+            };
+          }
+          const m = mainSource(sharesOf(p, S)), lead = esc(m.lead.name);
+          if (m.sure) return {
+            title: "Most of it is linked to: " + lead + ".",
+            detail: "It accounts for " + range(m.lead.st) + ".",
+            next: "Look there first, then measure again."
+          };
+          return {
+            title: "Too early to name one main source.",
+            detail: "The largest looks like “" + lead + "”, with " + range(m.lead.st) + ".",
+            next: p.B <= p.A ? "Add more to “" + B + "”. You have " + p.B + ", and that limits the answer most." : "Add more to “" + A + "”. You have " + p.A + ", and that limits the answer most."
+          };
+        }
+        function answerHTML(p, S, gauge) {
+          const v = verdict(p, S, gauge), shares = sharesOf(p, S, gauge);
+          const sum = shares.reduce(function(t, s) {
+            return t + s.st.median;
+          }, 0);
+          let h = '<h2 class="headline" tabindex="-1">' + v.title + "</h2><p>" + v.detail + "</p>";
+          h += '<div class="bar" role="img" aria-label="' + esc(shares.map(function(s) {
+            return s.name + " " + shortPct(s.st.median);
+          }).join(", ")) + '">';
+          shares.forEach(function(s, i) {
+            const w = s.st.median / sum * 100;
+            h += '<div class="seg s' + i + '" style="width:' + w.toFixed(2) + '%">' + (w > 22 ? esc(s.tag) : "") + "</div>";
+          });
+          h += '</div><ul class="legend">';
+          shares.forEach(function(s, i) {
+            h += '<li><span class="key s' + i + '"></span><span>' + esc(s.name) + "</span><b>" + shortPct(s.st.median) + "</b></li>";
+          });
+          h += '</ul>' + (shares.length > 2 ? '<p class="small soft">Each share is a middle value, so they need not add up to 100%.</p>' : "") + '<p class="next"><b>Next:</b> ' + v.next + "</p>";
+          const zero = shares.filter(function(s) {
+            return s.piles;
+          }).map(function(s) {
+            return "“" + s.name + "”";
+          });
+          if (zero.length) h += '<p class="note">This may make no real difference: ' + esc(zero.join(" or ")) + ". Its simulated answers crowd towards zero.</p>";
+          h += '<p><button type="button" class="term" popovertarget="t-spread">Typical spread</button>, in the units of your numbers:</p><ul>';
+          shares.forEach(function(s) {
+            h += "<li>" + esc(s.means || s.name) + ": about <b>" + short(Math.sqrt(s.spread.median)) + "</b> (" + short(Math.sqrt(s.spread.meLo)) + " to " + short(Math.sqrt(s.spread.meHi)) + ")</li>";
+          });
+          return h + "</ul>";
+        }
+
+        /* ---------- the details ---------- */
+        function estimatesHTML(defs, S, pct) {
+          return table(["Quantity", "#Estimate (median)", "#" + pct + "% range", "#Shortest " + pct + "% range", "#Mean"], defs.map(function(d) {
+            const st = S[d.key];
+            return [esc(d.label), fmt(st.median), span(st), fmt(st.hpdLo) + " to " + fmt(st.hpdHi), fmt(st.mean)];
+          }));
+        }
+        function anovaHTML(p) {
+          const heads = ["Source", "#df", "#Mean square", "#Classical estimate"];
+          if (p.design === "oneway") return table(heads, [
+            ["Between groups", p.dfB, fmt(p.MB), fmtMom(p.momentB)],
+            ["Within groups", p.dfW, fmt(p.MW), fmt(p.MW)]
+          ]);
+          return table(heads, [
+            [esc(p.AName) + " (A)", p.dfA, fmt(p.MSA), fmtMom(p.momentA)],
+            [esc(p.BName) + " (B)", p.dfB, fmt(p.MSB), fmtMom(p.momentB)],
+            ["Combined (AB)", p.dfAB, fmt(p.MSAB), fmtMom(p.momentAB)],
+            ["Repeats", p.dfW, fmt(p.MSW), fmt(p.MSW)]
+          ]);
+        }
+        function classicalRange(ri) {
+          return ri.empty ? "empty" : fmt(ri.classicalLo) + " to " + fmt(ri.classicalHi) + (ri.truncated ? " (cut off at zero)" : "");
+        }
+        function comparisonHTML(p, S, ri, pct) {
+          const issues = [];
+          const negative = p.design === "oneway" ? [["between groups", p.momentB]] : [[p.AName, p.momentA], [p.BName, p.momentB], ["the combination", p.momentAB]];
+          negative.forEach(function(x) {
+            if (x[1] < 0) issues.push("Its estimate for " + esc(x[0]) + " is " + fmt(x[1]) + ". A variance cannot be negative.");
+          });
+          if (ri && ri.empty) issues.push("Its range for groups ÷ repeats is empty, so it allows no answer at all.");
+          if (ri && ri.truncated) issues.push("Its range for groups ÷ repeats had to be cut off at zero.");
+          let h = issues.length
+            ? "<p><b>The classical method struggles with these data.</b></p><ul><li>" + issues.join("</li><li>") + "</li></ul>"
+            : "<p>The classical method gives sensible answers here. The two methods mostly part ways when a source is close to zero.</p>";
+          if (ri) h += table(["Groups ÷ repeats (λ²)", "#" + pct + "% range"], [
+            ["Classical confidence interval", classicalRange(ri)],
+            ["This method, directly (Proposition 1" + (p.balanced ? "" : ", extended by 4") + ")", fmt(ri.meLo) + " to " + fmt(ri.meHi)],
+            ["This method, by simulation (Proposition " + (p.balanced ? "2" : "5") + ")", span(S.lambda)]
+          ]);
+          return h;
+        }
+        function picturesHTML(defs, S) {
+          return defs.map(function(d) {
+            const st = S[d.key];
+            return '<div class="pic"><b class="small">' + esc(d.label) + "</b>" + histSVG(d, st, histInfo(d, st, d.store)) + "</div>";
+          }).join("");
+        }
+        function buildReport(r) {
+          const p = r.p, S = r.S, v = verdict(p, S, r.gauge), L = [];
+          L.push("Where do the differences come from?", "", textOf(v.title), textOf(v.detail), "Next: " + textOf(v.next), "");
+          L.push("Method: Plante & Plante (2026), Canadian Journal of Statistics 54(2), e70051, doi.org/10.1002/cjs.70051");
+          L.push("Design: " + r.design);
+          L.push(fmtInt(r.N) + " simulated answers, repeat key " + r.seed + ", " + r.pct + "% ranges", "");
+          if (p.design === "oneway") {
+            L.push("MS between = " + fmt(p.MB) + " (df " + p.dfB + "), MS within = " + fmt(p.MW) + " (df " + p.dfW + "), mean = " + fmt(p.grandMean));
+            L.push("Classical estimates: between " + fmt(p.momentB) + ", within " + fmt(p.MW));
+            L.push("lambda^2, classical interval: " + classicalRange(r.ri));
+            L.push("lambda^2, this method directly: " + fmt(r.ri.meLo) + " to " + fmt(r.ri.meHi));
+          } else {
+            L.push("MS(A) = " + fmt(p.MSA) + " (df " + p.dfA + "), MS(B) = " + fmt(p.MSB) + " (df " + p.dfB + "), MS(AB) = " + fmt(p.MSAB) + " (df " + p.dfAB + "), MS(W) = " + fmt(p.MSW) + " (df " + p.dfW + "), mean = " + fmt(p.grandMean));
+            L.push("Classical estimates: A " + fmt(p.momentA) + ", B " + fmt(p.momentB) + ", AB " + fmt(p.momentAB) + ", repeats " + fmt(p.MSW));
+          }
+          L.push("", "Estimate (median), range, shortest range:");
+          r.defs.forEach(function(d) {
+            const st = S[d.key];
+            L.push("  " + d.label + ": " + fmt(st.median) + ", " + span(st) + ", " + fmt(st.hpdLo) + " to " + fmt(st.hpdHi));
+          });
+          L.push("", "Ranges show precision for these data. They are not confidence intervals.");
+          return L.join(NL);
+        }
+        function renderResults(r) {
+          const p = r.p, S = r.S;
+          const main = r.defs.filter(function(d) {
+            return d.group !== "gauge";
+          }), gauge = r.defs.filter(function(d) {
+            return d.group === "gauge";
+          });
+          r.design = p.design === "oneway"
+            ? p.B + " groups, " + fmtInt(p.Wplus) + " measurements, " + (p.balanced ? "equal" : "unequal") + " sizes"
+            : p.AName + " (" + p.A + ") × " + p.BName + " (" + p.B + "), " + p.Wrep + " repeats each, " + fmtInt(p.N) + " measurements";
+          $("answer").innerHTML = answerHTML(p, S, r.gauge);
+          $("resultSubtitle").textContent = r.design + " · " + fmtInt(r.N) + " simulated answers · repeat key " + r.seed;
+          $("dpeWrap").innerHTML = estimatesHTML(main, S, r.pct);
+          $("gaugeResultsWrap").hidden = gauge.length === 0;
+          $("gaugeDpeWrap").innerHTML = gauge.length ? estimatesHTML(gauge, S, r.pct) : "";
+          $("capNote").hidden = !S.cp;
+          $("histGrid").innerHTML = picturesHTML(main, S);
+          $("problemBox").innerHTML = comparisonHTML(p, S, r.ri, r.pct);
+          $("anovaWrap").innerHTML = anovaHTML(p);
+          $("detailsBox").open = !isSimple();
+          $("answerMore").hidden = false;
+          last = r;
+        }
+
+        /* ---------- running ---------- */
+        async function simulateLoop(N, defs, drawOne) {
+          for (let start = 0; start < N; start += 1000) {
+            if (cancelled) return false;
+            const end = Math.min(N, start + 1000);
+            for (let i = start; i < end; i++) {
+              const vals = drawOne();
+              for (let j = 0; j < defs.length; j++) defs[j].store[i] = vals[j];
+            }
+            $("progressFill").style.width = Math.round(end / N * 100) + "%";
+            $("progressText").textContent = fmtInt(end) + " of " + fmtInt(N) + " simulated answers";
+            await new Promise(function(done) {
+              setTimeout(done, 0);
+            });
+          }
+          return true;
+        }
+        async function runSimulation() {
+          if (running) return;
+          $("formError").textContent = "";
+          const p = updatePreview();
+          if (!p) return goTo(2);
+          const tol = parseTol(), N = appDraws, signature = inputSignature();
+          const seed = parseInt($("seedInput").value, 10) || 20261221;
+          const gauge = p.design === "twoway" && $("gaugeOn").checked;
+          const every = p.design === "oneway" ? makeOneDefs(p) : makeTwoDefs(p, tol);
+          every.forEach(function(d) {
+            d.store = new Float64Array(N);
+          });
+          setSeed(seed);
+          running = true;
+          cancelled = false;
+          $("runBtn").disabled = true;
+          $("cancelBtn").hidden = $("progressWrap").hidden = false;
+          let ok = false;
+          try {
+            ok = await simulateLoop(N, every, makeSampler(p, tol));
+            if (ok) {
+              const S = {}, level = appLevel / 100;
+              every.forEach(function(d) {
+                S[d.key] = computeStats(d.store, level);
+                if (d.kind === "variance") S[d.key].piles = pilesAtZero(d.store, S[d.key].median);
+              });
+              const defs = every.filter(function(d) {
+                return (d.group !== "gauge" || gauge) && (!d.needsTol || tol);
+              });
+              if (!tol) delete S.cp;
+              renderResults({ p: p, S: S, defs: defs, gauge: gauge, N: N, seed: seed, pct: appLevel, ri: p.design === "oneway" ? ratioInfo(p, 1 - level) : null });
+              ranWith = signature;
+            }
+          } catch (e) {
+            ok = false;
+            reportError(e, "working out the answer");
+            $("formError").textContent = "Something went wrong, so there is no answer to show. Please check the numbers and try again.";
+          }
+          running = false;
+          $("cancelBtn").hidden = $("progressWrap").hidden = true;
+          updatePreview();
+          if (ok) goTo(4);
+          else if (cancelled) say("Stopped.");
+        }
+
+        /* ---------- moving around ---------- */
+        function applyView() {
+          const simple = isSimple();
+          document.body.classList.toggle("technical", !simple);
+          $("moreOptions").open = !simple;
+          $("runBtn").textContent = simple ? "Yes, show me the answer" : "Run";
+        }
+        /* the page is one scroll: every button just moves to the next part */
+        function goTo(n) {
+          const section = document.querySelector('[data-n="' + n + '"]');
+          section.scrollIntoView({ block: "start" });
+          section.querySelector("h2").focus({ preventScroll: true });
+        }
+        function applyForm() {
+          const one = mode === "oneway", raw = kind === "raw";
+          $("modeOnewayBtn").setAttribute("aria-pressed", String(one));
+          $("modeTwowayBtn").setAttribute("aria-pressed", String(!one));
+          $("oneRawPanel").hidden = !(one && raw);
+          $("oneSummaryPanel").hidden = !(one && !raw);
+          $("twoRawPanel").hidden = !(!one && raw);
+          $("twoSummaryPanel").hidden = !(!one && !raw);
+          $("twoNames").hidden = $("gaugeWrap").hidden = one;
+          $("fileBtn").hidden = $("clearBtn").hidden = !raw;
+          $("tolFields").hidden = !$("gaugeOn").checked;
+          $("kindBtn").textContent = raw ? "I only have summary numbers" : "I have the measurements themselves";
+          all("[data-level]").forEach(function(b) {
+            b.setAttribute("aria-pressed", String(Number(b.dataset.level) === appLevel));
+          });
+          all("[data-draws]").forEach(function(b) {
+            b.setAttribute("aria-pressed", String(Number(b.dataset.draws) === appDraws));
+          });
+          renderPresets();
+          all(".put-back").forEach(function(el) {
+            el.hidden = keptIndex() < 0;
+          });
+          updatePreview();
+        }
+        let sayTimer = null;
+        function say(msg) {
+          $("statusLine").textContent = msg;
+          clearTimeout(sayTimer);
+          sayTimer = setTimeout(function() {
+            $("statusLine").textContent = "";
+          }, 8000);
+        }
+
+        /* ---------- examples ---------- */
+        /* core:start */
+        const raw = function(lines) {
+          return lines.join(NL);
+        };
+        /* one row per cookie: two weighings by each person, in the order of the names */
+        const weighed = function(people, rows) {
+          return raw(rows.flatMap(function(row, i) {
+            return row.split(" ").map(function(v, j) {
+              return "Cookie" + (i + 1) + " " + people[Math.floor(j / 2)] + " " + v;
+            });
+          }));
+        };
+        /* the simple ones show one kind of answer each; the tests check that they still do */
+        const EXAMPLES = [
+          { mode: "oneway", name: "Cookies from four ovens", simple: true, set: { oneRaw: raw(["Oven1 12.1 11.8 12.4 11.9 12.2", "Oven2 15.2 14.8 15.5 15.1 14.9", "Oven3 13.0 12.7 13.3 12.9 13.1", "Oven4 12.0 12.3 11.7 12.1 11.9"]) } },
+          { mode: "oneway", name: "Cookies from one careless baker", simple: true, set: { oneRaw: raw(["Tray1 11.5 11.6 12.3 11.5 11.9 14.5", "Tray2 13.5 10.6 12.4 11.9 12.0 9.9", "Tray3 12.3 14.1 10.8 13.5 10.8 15.1", "Tray4 11.4 12.3 13.3 13.2 12.8 12.3", "Tray5 10.2 15.5 9.4 13.2 11.8 12.2", "Tray6 10.6 12.4 9.6 12.5 8.2 15.4"]) } },
+          { mode: "oneway", name: "Dye batches from a real factory", simple: true, set: { oneRaw: raw(["Batch1 1545 1440 1440 1520 1580", "Batch2 1540 1555 1490 1560 1495", "Batch3 1595 1550 1605 1510 1560", "Batch4 1445 1440 1595 1465 1545", "Batch5 1595 1630 1515 1635 1625", "Batch6 1520 1455 1450 1480 1445"]) } },
+          { mode: "oneway", name: "Cookies, uneven batches", set: { oneRaw: raw(["Batch1 12.1 11.8 12.4 11.9 12.2", "Batch2 15.2 14.8 15.5", "Batch3 13.0 12.7 13.3 12.9", "Batch4 12.0 12.3 11.7 12.1 11.9"]) } },
+          { mode: "oneway", name: "Generated data, negative classical estimate (Table 2)", kind: "summary", set: { osB: 6, osW: 5, osMB: 8.3363, osMW: 14.9459, osMean: 5.6656 } },
+          { mode: "oneway", name: "Smallpox vaccine (section 3.3)", kind: "summary", set: { osB: 6, osW: 4, osMB: 1.055, osMW: 1, osMean: 0 } },
+          { mode: "twoway", name: "Cookies weighed with care", simple: true, gauge: true, set: { tsAName: "Cookie", tsBName: "Person", twoRaw: weighed(["Ana", "Ben", "Cam"], ["10.0 10.3 10.3 10.2 9.7 10.1", "13.3 13.1 13.4 13.6 13.1 13.3", "11.2 11.4 11.1 11.1 10.9 11.1", "14.5 14.7 14.8 14.7 14.6 14.6", "12.0 12.5 12.4 12.3 12.3 12.0", "9.6 9.4 9.6 9.6 9.5 9.4"]) } },
+          { mode: "twoway", name: "Cookies weighed in a hurry", simple: true, gauge: true, set: { tsAName: "Cookie", tsBName: "Person", twoRaw: weighed(["Ana", "Ben", "Cam"], ["11.3 11.7 14.4 12.7 9.5 11.9", "10.8 9.1 11.8 14.3 11.7 13.6", "8.2 12.5 11.6 13.1 11.1 10.7", "8.9 9.7 15.8 14.1 13.4 13.5", "9.6 13.1 14.3 14.2 12.1 11.9", "10.1 10.9 12.6 13.9 11.0 11.4"]) } },
+          { mode: "twoway", name: "Cookies weighed by only two people", simple: true, gauge: true, set: { tsAName: "Cookie", tsBName: "Person", twoRaw: weighed(["Ana", "Ben"], ["10.2 10.6 12.1 11.8", "13.2 13.6 15.0 15.4", "11.0 11.3 12.4 12.1"]) } },
+          { mode: "twoway", name: "Starter motors (Table 5)", kind: "summary", gauge: true, set: { tsAName: "Part", tsBName: "Operator", tsA: 10, tsB: 3, tsW: 3, tsMA: 437.328, tsMB: 19.633, tsMAB: 2.695, tsMW: 0.51111, tsMean: 35.8 } },
+          { mode: "twoway", name: "Muzzle velocity (Table 3)", kind: "summary", gauge: false, set: { tsAName: "Charge", tsBName: "Projectile", tsA: 4, tsB: 4, tsW: 2, tsMA: 223, tsMB: 30.71, tsMAB: 28.63, tsMW: 32.25, tsMean: 0 }, say: "The paper gives no overall average here, so it is set to 0. The variances are not affected." }
+        ];
+        /* core:end */
+
+        /* ---------- keeping the visitor's own numbers safe ---------- */
+        let kept = []; /* newest last; saved with everything else */
+        const DATA = {
+          oneway: [["oneRaw"], ["osB", "osW", "osMB", "osMW", "osMean"]],
+          twoway: [["twoRaw"], ["tsA", "tsB", "tsW", "tsMA", "tsMB", "tsMAB", "tsMW", "tsMean"]]
+        };
+        /* true when some numbers are neither the starting values nor one of our examples */
+        function hasOwnNumbers() {
+          return DATA[mode].some(function(ids) {
+            const same = function(want) {
+              return ids.every(function(id) {
+                return $(id).value.trim() === String(want(id)).trim();
+              });
+            };
+            return !same(function(id) {
+              return $(id).defaultValue;
+            }) && !EXAMPLES.some(function(x) {
+              return same(function(id) {
+                return x.set[id];
+              });
+            });
+          });
+        }
+        function snapshot() {
+          const values = {};
+          DATA[mode].flat().concat(mode === "twoway" ? ["tsAName", "tsBName"] : []).forEach(function(id) {
+            values[id] = $(id).value;
+          });
+          return { mode: mode, kind: kind, gauge: $("gaugeOn").checked, values: values };
+        }
+        function keptIndex() {
+          return kept.map(function(k) {
+            return k.mode;
+          }).lastIndexOf(mode);
+        }
+        function putBack() {
+          const mine = kept.splice(keptIndex(), 1)[0];
+          if (hasOwnNumbers()) kept.unshift(snapshot());
+          kind = mine.kind;
+          $("gaugeOn").checked = mine.gauge;
+          Object.keys(mine.values).forEach(function(id) {
+            $(id).value = mine.values[id];
+          });
+          applyForm();
+          saveSoon();
+          say("Your numbers are back.");
+          goTo(3);
+        }
+        function loadExample(x) {
+          mode = x.mode;
+          if (hasOwnNumbers()) kept.push(snapshot());
+          kind = x.kind || "raw";
+          Object.keys(x.set).forEach(function(id) {
+            $(id).value = x.set[id];
+          });
+          if (x.gauge !== undefined) $("gaugeOn").checked = x.gauge;
+          applyForm();
+          saveSoon();
+          if (x.say) say(x.say);
+        }
+        function renderPresets() {
+          $("presetRow").replaceChildren.apply($("presetRow"), EXAMPLES.filter(function(x) {
+            return x.mode === mode;
+          }).map(function(x) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "chip" + (x.simple ? "" : " tech-only");
+            b.textContent = x.name;
+            b.addEventListener("click", function() {
+              loadExample(x);
+              goTo(3);
+            });
+            return b;
+          }));
+        }
+
+        /* ---------- remembering ---------- */
+        const KEY = "vcg-state-v1";
+        function savedState() {
+          return Object.assign(collectState(), { kept: kept });
+        }
+        function collectState() {
+          const st = { mode: mode, kind: kind, appLevel: appLevel, appDraws: appDraws };
+          all("[data-save]").forEach(function(el) {
+            st[el.id] = el.type === "checkbox" ? el.checked : el.value;
+          });
+          return st;
+        }
+        /* everything that can change an answer; the wording choice is left out */
+        function inputSignature() {
+          const st = collectState();
+          delete st.simpleMode;
+          return JSON.stringify(st);
+        }
+        function refreshStale() {
+          $("staleNote").hidden = ranWith === null || ranWith === inputSignature();
+        }
+        let saveTimer = null;
+        function saveSoon() {
+          clearTimeout(saveTimer);
+          saveTimer = setTimeout(async function() {
+            try {
+              if (window.tinker && tinker.storage) await tinker.storage.set(KEY, savedState());
+              else localStorage.setItem("tk:" + KEY, JSON.stringify(savedState()));
+            } catch (e) {
+              reportError(e, "saving");
+            }
+          }, 400);
+        }
+        async function loadState() {
+          let st = null;
+          try {
+            st = window.tinker && tinker.storage ? await tinker.storage.get(KEY) : JSON.parse(localStorage.getItem("tk:" + KEY));
+          } catch (e) {
+            reportError(e, "loading saved numbers");
+          }
+          if (!st || typeof st !== "object") return;
+          if (st.mode === "oneway" || st.mode === "twoway") mode = st.mode;
+          if (st.kind === "raw" || st.kind === "summary") kind = st.kind;
+          if (Array.isArray(st.kept)) kept = st.kept.filter(function(k) {
+            return k && DATA[k.mode] && k.values;
+          });
+          if ([90, 95, 99].includes(st.appLevel)) appLevel = st.appLevel;
+          if ([10000, 30000, 100000].includes(st.appDraws)) appDraws = st.appDraws;
+          all("[data-save]").forEach(function(el) {
+            if (st[el.id] === undefined) return;
+            if (el.type === "checkbox") el.checked = !!st[el.id];
+            else el.value = st[el.id];
+          });
+        }
+
+        /* ---------- events ---------- */
+        const click = function(id, fn) {
+          $(id).addEventListener("click", fn);
+        };
+        const choose = function(fn) {
+          return function(e) {
+            fn(e.currentTarget);
+            applyForm();
+            saveSoon();
+          };
+        };
+        const rawBox = function() {
+          return $(mode === "oneway" ? "oneRaw" : "twoRaw");
+        };
+        click("modeOnewayBtn", choose(function() {
+          mode = "oneway";
+        }));
+        click("modeTwowayBtn", choose(function() {
+          mode = "twoway";
+        }));
+        click("kindBtn", choose(function() {
+          kind = kind === "raw" ? "summary" : "raw";
+        }));
+        click("clearBtn", choose(function() {
+          rawBox().value = "";
+          rawBox().focus();
+        }));
+        all("[data-level]").forEach(function(b) {
+          b.addEventListener("click", choose(function(el) {
+            appLevel = Number(el.dataset.level);
+          }));
+        });
+        all("[data-draws]").forEach(function(b) {
+          b.addEventListener("click", choose(function(el) {
+            appDraws = Number(el.dataset.draws);
+          }));
+        });
+        $("gaugeOn").addEventListener("change", applyForm);
+        all("[data-go]").forEach(function(b) {
+          b.addEventListener("click", function() {
+            goTo(Number(b.dataset.go));
+          });
+        });
+        click("toStep3Btn", function() {
+          if (updatePreview()) return goTo(3);
+          if (!$("dataError").textContent) $("dataError").textContent = "Add some numbers first, or use ours.";
+        });
+        all(".put-back button").forEach(function(b) {
+          b.addEventListener("click", putBack);
+        });
+        click("heroRunBtn", function() {
+          loadExample(EXAMPLES.find(function(x) {
+            return x.mode === mode && x.simple;
+          }));
+          goTo(3);
+        });
+        click("runBtn", runSimulation);
+        click("cancelBtn", function() {
+          cancelled = true;
+        });
+        $("simpleMode").addEventListener("change", function() {
+          $("detailsBox").open = !isSimple();
+          applyView();
+        });
+        all("[data-save]").forEach(function(el) {
+          el.addEventListener("input", function() {
+            updatePreview();
+            saveSoon();
+          });
+        });
+        click("fileBtn", function() {
+          $("fileInput").click();
+        });
+        $("fileInput").addEventListener("change", async function() {
+          const f = this.files[0];
+          this.value = "";
+          if (!f) return;
+          try {
+            rawBox().value = await f.text();
+            applyForm();
+            saveSoon();
+            say("Opened " + f.name + ".");
+          } catch (e) {
+            reportError(e, "reading the file");
+            say("That file could not be read as text. Try a CSV or TXT file.");
+          }
+        });
+        click("copyBtn", async function() {
+          if (!last) return;
+          try {
+            await navigator.clipboard.writeText(buildReport(last));
+            say("Copied. You can paste it anywhere.");
+          } catch (e) {
+            reportError(e, "copying the report");
+            say("Your browser would not allow copying.");
+          }
+        });
+        click("csvBtn", function() {
+          if (!last) return;
+          const lines = [last.defs.map(function(d) {
+            /* a leading = + - or @ would run as a formula in a spreadsheet */
+            return '"' + d.label.replace(/"/g, '""').replace(/^([=+\-@])/, "'$1") + '"';
+          }).join(",")];
+          for (let i = 0; i < last.N; i++) lines.push(last.defs.map(function(d) {
+            return d.store[i];
+          }).join(","));
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob([lines.join(NL)], { type: "text/csv" }));
+          a.download = "simulated-answers.csv";
+          a.click();
+          setTimeout(function() {
+            URL.revokeObjectURL(a.href);
+          }, 2000);
+        });
+
+        (async function() {
+          $("introPicture").innerHTML = dotSVG([
+            { label: "Batch 1", values: [10.6, 11, 11.3], mean: 32.9 / 3 },
+            { label: "Batch 2", values: [11.7, 12.1, 12.3], mean: 36.1 / 3 },
+            { label: "Batch 3", values: [12.6, 13, 13.4], mean: 13 }
+          ], 12);
+          await loadState();
+          applyForm();
+          applyView();
+        })();
+      })();
+    </script>
+  </body>
+</html>

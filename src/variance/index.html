@@ -1584,6 +1584,7 @@ Cookie1 Ben 12.1</pre>
             next: p.B <= p.A ? "Add more to “" + B + "”. You have " + p.B + ", and that limits the answer most." : "Add more to “" + A + "”. You have " + p.A + ", and that limits the answer most."
           };
         }
+        const LIMIT = "This shows where the differences come from, not why. What you do about it is your decision.";
         function answerHTML(p, S, gauge) {
           const v = verdict(p, S, gauge), shares = sharesOf(p, S, gauge);
           const sum = shares.reduce(function(t, s) {
@@ -1612,7 +1613,7 @@ Cookie1 Ben 12.1</pre>
           shares.forEach(function(s) {
             h += "<li>" + esc(s.means || s.name) + ": about <b>" + short(Math.sqrt(s.spread.median)) + "</b> (" + short(Math.sqrt(s.spread.meLo)) + " to " + short(Math.sqrt(s.spread.meHi)) + ")</li>";
           });
-          return h + "</ul>";
+          return h + "</ul><p>" + LIMIT + "</p>";
         }
 
         /* ---------- the details ---------- */
@@ -1664,7 +1665,7 @@ Cookie1 Ben 12.1</pre>
         }
         function buildReport(r) {
           const p = r.p, S = r.S, v = verdict(p, S, r.gauge), L = [];
-          L.push("Where do the differences come from?", "", textOf(v.title), textOf(v.detail), "Next: " + textOf(v.next), "");
+          L.push("Where do the differences come from?", "", textOf(v.title), textOf(v.detail), "Next: " + textOf(v.next), LIMIT, "");
           L.push("Method: Plante & Plante (2026), Canadian Journal of Statistics 54(2), e70051, doi.org/10.1002/cjs.70051");
           L.push("Design: " + r.design);
           L.push(fmtInt(r.N) + " simulated answers, repeat key " + r.seed + ", " + r.pct + "% ranges", "");

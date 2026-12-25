@@ -8,14 +8,37 @@
     <title>Where do the differences come from?</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cstyle%3E.i{fill:%23111}.r{fill:%23D52B1E}@media (prefers-color-scheme:dark){.i{fill:%23fff}.r{fill:%23FF5A47}}%3C/style%3E%3Cpath class='i' d='M1 1h14v5H1z'/%3E%3Cpath class='r' d='M1 7h8v8H1z'/%3E%3Cpath class='i' d='M10 7h5v8h-5z'/%3E%3C/svg%3E">
     <script>
-      /* follow the reader's light or dark setting; every colour flips with data-theme */
-      (function() {
-        const dark = matchMedia("(prefers-color-scheme: dark)");
-        const set = function() {
-          document.documentElement.dataset.theme = dark.matches ? "dark" : "light";
+      /* Follow the reader's light or dark setting until they choose. Every colour flips with data-theme. */
+      const theme = (function() {
+        const KEY = "vcg-theme", system = matchMedia("(prefers-color-scheme: dark)");
+        const systemTheme = function() {
+          return system.matches ? "dark" : "light";
         };
-        set();
-        dark.addEventListener("change", set);
+        let chosen = null;
+        try {
+          chosen = localStorage.getItem(KEY);
+        } catch (e) { /* no storage: the choice lasts until the page closes */ }
+        const show = function() {
+          const now = chosen === "dark" || chosen === "light" ? chosen : systemTheme();
+          document.documentElement.dataset.theme = now;
+          const b = document.getElementById("themeBtn");
+          if (b) b.textContent = now === "dark" ? "Light mode" : "Dark mode";
+        };
+        show();
+        system.addEventListener("change", show);
+        return {
+          show: show,
+          flip: function() {
+            const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+            /* choosing what the device already uses means "follow my device" again */
+            chosen = next === systemTheme() ? null : next;
+            try {
+              if (chosen) localStorage.setItem(KEY, chosen);
+              else localStorage.removeItem(KEY);
+            } catch (e) { /* see above */ }
+            show();
+          }
+        };
       })();
     </script>
     <style>
@@ -76,15 +99,18 @@ code { background: none; color: inherit; padding: 0; font-family: ui-monospace, 
 .t-lead { font-size: 20px; line-height: 28px; }
 .t-head { font-size: 28px; line-height: 32px; letter-spacing: -.01em; }
 .t-title { font-size: 32px; line-height: 36px; letter-spacing: -.02em; }
-.t-answer { font-size: 44px; line-height: 44px; letter-spacing: -.03em; }
-.t-poster { font-size: 44px; line-height: 44px; letter-spacing: -.03em; }
+.t-answer { font-size: min(44px, 12vw); line-height: 44px; letter-spacing: -.03em; }
+.t-poster { font-size: min(44px, 12vw); line-height: 44px; letter-spacing: -.03em; }
 @media (min-width: 768px) { .t-title { font-size: 40px; line-height: 40px; } .t-answer, .t-poster { font-size: 72px; line-height: 68px; } }
 @media (min-width: 1280px) { .t-poster { font-size: 104px; line-height: 96px; } }
 
 .soft { color: var(--text-bright); }
+/* The one red word in a heading */
+.pop { color: var(--red); }
 
 /* Controls */
 input[type="checkbox"] { width: 24px; height: 24px; }
+input[type="checkbox"]:checked::before { color: var(--background); }
 .btn, .btn-plain { margin: 0; min-height: 48px; padding: 12px 16px; font-size: 16px; line-height: 24px; font-weight: 700; text-align: left; white-space: normal; border: 0; border-radius: 0; box-shadow: none; }
 .btn { background: var(--text-main); color: var(--background); }
 .btn:hover { background: var(--text-bright); box-shadow: none; }
@@ -150,6 +176,7 @@ pre { margin: 0; overflow-x: auto; background: none; color: inherit; border-radi
       /* the main source is red only while its answer is up to date */
       #resultsSection { --main: var(--red); --on-main: var(--background); }
       #resultsSection.stale { --main: var(--background); --on-main: var(--text-main); }
+      .named { color: var(--red); } .stale .named { color: inherit; }
       .stale .red-note { display: none; }
       [popover] { max-width: min(360px, 90vw); border: 2px solid var(--text-main); padding: 16px; background: var(--background); color: var(--text-main); }
       /* tables read as stacked rows on a phone */
@@ -165,12 +192,13 @@ pre { margin: 0; overflow-x: auto; background: none; color: inherit; border-radi
   </head>
   <body>
     <main style="--maxw:1376px; --m:0 auto; --p:16px; --p-lg:32px 48px">
-      <div style="--d:flex; --g:12px; --ai:center; --mb:48px; --mb-lg:64px">
+      <div style="--d:flex; --g:12px; --ai:start; --mb:48px; --mb-lg:64px">
         <svg viewBox="1 1 14 14" style="--w:44px; --h:44px; --fs:0" aria-hidden="true"><path fill="var(--text-main)" d="M1 1h14v5H1zM10 7h5v8h-5z"/><path fill="var(--red)" d="M1 7h8v8H1z"/></svg>
         <p class="t-note" style="--m:0"><strong style="--d:block; --size:16px">In honour of Dr. André Plante</strong>Based on <a href="https://doi.org/10.1002/cjs.70051" target="_blank" rel="noopener">Plante &amp; Plante (2026), <cite>Canadian Journal of Statistics</cite></a></p>
+        <button type="button" class="btn-plain" id="themeBtn" style="--ml:auto; --ws:nowrap; --as:start; --pt:0">Dark mode</button>
       </div>
       <header id="hero">
-        <h1 class="t-poster" style="--mb:32px; --mb-lg:64px">How much does each thing mess up your measurements?</h1>
+        <h1 class="t-poster" style="--mb:32px; --mb-lg:64px">How much does each thing <span class="pop">mess up</span> your measurements?</h1>
         <div style="--d:grid; --gtc:minmax(0,1fr); --g:16px; --gtc-lg:repeat(12,minmax(0,1fr)); --g-lg:24px; --pb:48px; --pb-lg:96px">
           <div class="simple-only" style="--gc-lg:1 / 7"><div id="introPicture" style="--maxw:520px"></div></div>
           <div style="--gc-lg:7 / 13">
@@ -188,7 +216,7 @@ pre { margin: 0; overflow-x: auto; background: none; color: inherit; border-radi
       <section id="step1" data-n="1" style="--d:grid; --gtc:minmax(0,1fr); --g:16px; --gtc-lg:repeat(12,minmax(0,1fr)); --g-lg:24px; --bt:var(--heavy); --pt:12px; --pb:64px; --pb-lg:96px">
         <div style="--gc-lg:1 / 5">
         <p class="t-note simple-only" style="--mb:4px">Step 1 of 3</p>
-        <h2 class="t-title" tabindex="-1">What did you measure?</h2>
+        <h2 class="t-title" tabindex="-1">What did you <span class="pop">measure</span>?</h2>
         </div>
         <div style="--gc-lg:5 / 13">
         <div style="--d:grid; --gtc:minmax(0,1fr); --gtc-md:repeat(2,minmax(0,1fr)); --g:16px 24px; --mb:24px">
@@ -211,7 +239,7 @@ pre { margin: 0; overflow-x: auto; background: none; color: inherit; border-radi
       <section id="step2" data-n="2" style="--d:grid; --gtc:minmax(0,1fr); --g:16px; --gtc-lg:repeat(12,minmax(0,1fr)); --g-lg:24px; --bt:var(--heavy); --pt:12px; --pb:64px; --pb-lg:96px">
         <div style="--gc-lg:1 / 5">
         <p class="t-note simple-only" style="--mb:4px">Step 2 of 3</p>
-        <h2 class="t-title" tabindex="-1">Add your numbers</h2>
+        <h2 class="t-title" tabindex="-1">Add <span class="pop">your</span> numbers</h2>
         </div>
         <div style="--gc-lg:5 / 13">
         <div id="oneRawPanel">
@@ -279,7 +307,7 @@ Cookie1 Ben 12.1</pre>
       <section id="step3" data-n="3" style="--d:grid; --gtc:minmax(0,1fr); --g:16px; --gtc-lg:repeat(12,minmax(0,1fr)); --g-lg:24px; --bt:var(--heavy); --pt:12px; --pb:64px; --pb-lg:96px">
         <div style="--gc-lg:1 / 5">
         <p class="t-note simple-only" style="--mb:4px">Step 3 of 3</p>
-        <h2 class="t-title" tabindex="-1">Is this right?</h2>
+        <h2 class="t-title" tabindex="-1">Is this <span class="pop">right</span>?</h2>
         </div>
         <div style="--gc-lg:5 / 13">
         <p class="put-back" hidden>Your own numbers are safe. <button type="button" class="btn-plain">Put my numbers back</button></p>
@@ -321,7 +349,7 @@ Cookie1 Ben 12.1</pre>
 
       <section id="resultsSection" data-n="4" style="--d:grid; --gtc:minmax(0,1fr); --g:16px; --gtc-lg:repeat(12,minmax(0,1fr)); --g-lg:24px; --bt:var(--heavy); --pt:12px; --pb:64px; --pb-lg:96px">
         <div style="--gc-lg:1 / 5">
-        <p class="t-title" style="--weight:700; --m:0">Where do the differences come from?</p>
+        <p class="t-title" style="--weight:700; --m:0">Where do the <span class="pop">differences</span> come from?</p>
         </div>
         <div style="--gc-lg:5 / 13">
         <p class="note" id="staleNote" role="status" hidden>You changed something after this answer was worked out. Run it again to update it.</p>
@@ -357,7 +385,7 @@ Cookie1 Ben 12.1</pre>
       <p class="status t-note" id="statusLine" role="status"></p>
 
       <section id="help" style="--d:grid; --gtc:minmax(0,1fr); --g:16px; --gtc-lg:repeat(12,minmax(0,1fr)); --g-lg:24px; --bt:var(--heavy); --pt:12px; --pb:64px; --pb-lg:96px">
-        <div style="--gc-lg:1 / 5"><h2 class="t-title">Good to know</h2></div>
+        <div style="--gc-lg:1 / 5"><h2 class="t-title">Good to <span class="pop">know</span></h2></div>
         <div style="--gc-lg:5 / 13">
         <details>
           <summary>What do these words mean?</summary>
@@ -1584,6 +1612,10 @@ Cookie1 Ben 12.1</pre>
             { name: "Repeats", tag: "Repeats", st: S.propW, spread: S.sigmaW }
           ];
         }
+        /* the named source, in red while the answer is up to date */
+        const named = function(html) {
+          return '<span class="named">' + html + "</span>";
+        };
         /* {title, detail, next}: escaped markup */
         function verdict(p, S, gauge) {
           const range = function(st) {
@@ -1597,12 +1629,12 @@ Cookie1 Ben 12.1</pre>
               next: p.dfB < p.dfW ? "Measure more groups. You have " + p.B + ", and that limits the answer most." : "Take more measurements in each group."
             };
             if (m.lead.key === "groups") return {
-              title: "Most of it comes from the groups.",
+              title: "Most of it comes from " + named("the groups") + ".",
               detail: "Differences between groups account for " + range(m.lead.st) + ".",
               next: "Look for what makes the groups differ. Until you know, don’t mix their results together."
             };
             return {
-              title: "Most of it comes from inside the groups.",
+              title: "Most of it comes from " + named("inside the groups") + ".",
               detail: "Differences between repeats account for " + range(m.lead.st) + ".",
               next: "Look inside a group first. Is the measuring unsteady, or do the items themselves vary?"
             };
@@ -1616,19 +1648,19 @@ Cookie1 Ben 12.1</pre>
               next: p.B <= p.A ? "Add more to “" + B + "”. You have " + p.B + ", and that limits the answer most." : "Add more to “" + A + "”. You have " + p.A + ", and that limits the answer most."
             };
             if (m.lead.key === "real") return {
-              title: "Most of the difference is real.",
+              title: "Most of the difference is " + named("real") + ".",
               detail: "“" + A + "” accounts for " + range(m.lead.st) + ". The measuring is the smaller part.",
               next: "Look at why they differ. Whether the measuring is good enough depends on the precision you need."
             };
             return {
-              title: "Most of it comes from the measuring.",
+              title: "Most of it comes from " + named("the measuring") + ".",
               detail: "The measuring accounts for " + range(m.lead.st) + ".",
               next: "Steady the measuring first, then measure again."
             };
           }
           const m = mainSource(sharesOf(p, S)), lead = esc(m.lead.name);
           if (m.sure) return {
-            title: "Most of it is linked to: " + lead + ".",
+            title: "Most of it is linked to: " + named(lead) + ".",
             detail: "It accounts for " + range(m.lead.st) + ".",
             next: "Look there first, then measure again."
           };
@@ -1670,7 +1702,7 @@ Cookie1 Ben 12.1</pre>
             const w = s.st.median / sum * 100;
             h += '<div style="--fx:' + w.toFixed(2) + " 1 0; " + fillOf(i, focus.main) + '">' + (w > 22 ? esc(s.tag) : "") + "</div>";
           });
-          h += "</div>" + rangeHTML(shares[focus.shown], pct) + (focus.main < 0 ? "" : '<p class="t-note red-note" style="--m:0">Red marks the main source, not a problem.</p>');
+          h += "</div>" + rangeHTML(shares[focus.shown], pct) + (focus.main < 0 ? "" : '<p class="t-note red-note" style="--m:0">In the bar, red marks the main source, not a problem.</p>');
           h += '<ul style="--p:0; --m:24px 0; list-style:none">';
           shares.forEach(function(s, i) {
             h += '<li style="--d:grid; --gtc:12px minmax(0,1fr) auto; --g:12px; --ai:center; --p:8px 0; --m:0; --maxw:none; --bb:var(--hair)"><span class="key" style="' + fillOf(i, focus.main) + '"></span><span>' + esc(s.name) + "</span><b>" + shortPct(s.st.median) + "</b></li>";
@@ -2109,6 +2141,8 @@ Cookie1 Ben 12.1</pre>
           }));
           goTo(3);
         });
+        click("themeBtn", theme.flip);
+        theme.show();
         click("runBtn", runSimulation);
         click("cancelBtn", function() {
           cancelled = true;
